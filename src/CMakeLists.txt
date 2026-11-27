@@ -418,7 +418,7 @@ if ( MSVC )
     add_compile_options ( /WX )
   endif ( FATAL_WARNING )
   set ( CMAKE_EXE_LINKER_FLAGS "/manifest:no" )
-  set ( CMAKE_MODULE_LINKER_FLAGS "/manifest:no" ) 
+  set ( CMAKE_MODULE_LINKER_FLAGS "/manifest:no" )
   set ( CMAKE_SHARED_LINKER_FLAGS="/manifest:no" )
 endif ()
 
@@ -477,6 +477,11 @@ endif ()
 
 add_executable ( openxcom  ${application_type} ${openxcom_src} ${openxcom_icon} )
 install ( TARGETS openxcom ${install_dest} DESTINATION ${CMAKE_INSTALL_BINDIR} )
+
+# Wii: convert the ELF to a .dol for the console
+if (CMAKE_SYSTEM_NAME STREQUAL "NintendoWii")
+  ogc_create_dol ( openxcom )
+endif()
 # Extra link flags for Windows. They need to be set before the SDL/YAML link flags, otherwise you will get strange link errors ('Undefined reference to WinMain@16')
 if ( WIN32 )
   set ( basic_windows_libs advapi32.lib shell32.lib shlwapi.lib )
@@ -494,6 +499,25 @@ if (${CMAKE_SYSTEM_NAME} MATCHES FreeBSD OR ${CMAKE_SYSTEM_NAME} MATCHES NetBSD 
 endif ()
 
 target_link_libraries ( openxcom ${system_libs} ${SDLIMAGE_LIBRARY} ${SDLMIXER_LIBRARY} ${SDLGFX_LIBRARY} ${SDL_LIBRARY} ${OPENGL_LIBRARIES} ${EXTRA_XCOM_LIBS} debug ${YAMLCPP_LIBRARY_DEBUG} optimized ${YAMLCPP_LIBRARY} )
+
+# Wii: link transitive dependencies of the SDL portlibs and yaml-cpp
+if (CMAKE_SYSTEM_NAME STREQUAL "NintendoWii")
+  target_link_libraries ( openxcom
+    -lwiikeyboard
+    -lfat
+    -laesnd
+    -ljpeg
+    -lpng
+    -lz
+    -lmodplug
+    -lvorbisfile
+    -lvorbis
+    -logg
+    -lmad
+  )
+  # Stub for __gthread_active_p (glibc-specific, not available on bare-metal)
+  target_sources ( openxcom PRIVATE ${CMAKE_SOURCE_DIR}/src/wii/gthread_stub.c )
+endif()
 
 # Pack libraries into bundle and link executable appropriately
 if ( APPLE AND CREATE_BUNDLE )

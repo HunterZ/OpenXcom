@@ -75,14 +75,13 @@ inline void* NewAligned(int bpp, int width, int height)
 
 #ifndef _WIN32
 
-	#ifdef __MORPHOS__
+	#if defined(__MORPHOS__) || defined(__wii__)
 
 	buffer = calloc( total, 1 );
 	if (!buffer)
 	{
 		throw Exception("Failed to allocate surface");
 	}
-
 	#else
 	int rc;
 	if ((rc = posix_memalign(&buffer, 16, total)))

@@ -502,6 +502,13 @@ bool createFolder(const std::string &path)
 		return false;
 	else
 		return true;
+#elif defined(__wii__)
+	// Wii has no umask; just create the directory
+	int result = mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+	if (result == 0)
+		return true;
+	else
+		return false;
 #else
 	mode_t process_mask = umask(0);
 	int result = mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
