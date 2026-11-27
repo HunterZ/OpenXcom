@@ -71,6 +71,7 @@ Dependencies/
 translations/
 *.*.user
 !install/win/plugins/**/*.dll
+compile_commands.json
 #Ignore Vim swap files
 *.swp
 #Ignore NetBeans project directory

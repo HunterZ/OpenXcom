@@ -105,6 +105,10 @@ namespace CrossPlatform
 	bool openExplorer(const std::string &url);
 	/// Gets the path to the executable file.
 	std::string getExeFolder();
+#ifdef __wii__
+	/// Sets the executable path (from argv[0]) for platforms that need it.
+	void setExePath(const std::string &path);
+#endif
 }
 
 }

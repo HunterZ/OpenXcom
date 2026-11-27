@@ -1,0 +1,19 @@
+CompileFlags:
+  Add: [
+    "-D__wii__",
+    "-DGEKKO"
+  ]
+  Remove: [
+    "-mrvl",
+    "-meabi",
+    "-mhard-float"
+  ]
+  CompilationDatabase: "."
+
+Index:
+  Background: Build
+
+Diagnostics:
+  ClangTidy:
+    CheckOptions:
+      Checks: '*'

@@ -57,6 +57,17 @@
 #pragma comment(lib, "dbghelp.lib")
 #endif
 #endif
+#elif defined(__wii__)
+#include <iostream>
+#include <fstream>
+#include <locale>
+#include <SDL_image.h>
+#include <cstring>
+#include <cstdio>
+#include <cstdlib>
+#include <unistd.h>
+#include <sys/types.h>
+#define MAXPATHLEN PATH_MAX
 #else
 #include <iostream>
 #include <fstream>
@@ -87,12 +98,29 @@ namespace CrossPlatform
 {
 	std::string errorDlg;
 
+#ifdef __wii__
+static std::string _exePath;
+
+void setExePath(const std::string &path)
+{
+	_exePath = path;
+}
+
+static std::string getExeDir()
+{
+	size_t lastSlash = _exePath.find_last_of('/');
+	if (lastSlash != std::string::npos)
+		return _exePath.substr(0, lastSlash + 1);
+	return "./";
+}
+#endif
+
 /**
  * Determines the available Linux error dialogs.
  */
 void getErrorDialog()
 {
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__wii__)
 	if (system(NULL))
 	{
 		if (getenv("KDE_SESSION_UID") && system("which kdialog > /dev/null 2>&1") == 0)
@@ -117,6 +145,8 @@ void showError(const std::string &error)
 {
 #ifdef _WIN32
 	MessageBoxA(NULL, error.c_str(), "OpenXcom Error", MB_ICONERROR | MB_OK);
+#elif defined(__wii__)
+	std::cerr << error << std::endl;
 #else
 	if (errorDlg.empty())
 	{
@@ -141,6 +171,9 @@ void showError(const std::string &error)
  */
 static char const *getHome()
 {
+#ifdef __wii__
+	return _exePath.c_str();
+#else
 	char const *home = getenv("HOME");
 	if (!home)
 	{
@@ -148,6 +181,7 @@ static char const *getHome()
 		home = pwd->pw_dir;
 	}
 	return home;
+#endif
 }
 #endif
 
@@ -161,6 +195,12 @@ std::vector<std::string> findDataFolders()
 	std::vector<std::string> list;
 #ifdef __MORPHOS__
 	list.push_back("PROGDIR:");
+	return list;
+#endif
+
+#ifdef __wii__
+	list.push_back(getExeDir());
+	list.push_back("./");
 	return list;
 #endif
 
@@ -284,6 +324,12 @@ std::vector<std::string> findUserFolders()
 	return list;
 #endif
 
+#ifdef __wii__
+	list.push_back(getExeDir() + "user/");
+	list.push_back("./user/");
+	return list;
+#endif
+
 #ifdef _WIN32
 	char path[MAX_PATH];
 
@@ -352,6 +398,10 @@ std::string findConfigFolder()
 {
 #ifdef __MORPHOS__
 	return "PROGDIR:";
+#endif
+
+#ifdef __wii__
+	return getExeDir();
 #endif
 
 #if defined(_WIN32) || defined(__APPLE__)
@@ -1125,6 +1175,9 @@ void stackTrace(void *ctx)
 #else
 	Log(LOG_FATAL) << "Unfortunately, no stack trace information is available";
 #endif
+#elif defined(__wii__)
+	Log(LOG_FATAL) << "Stack trace (limited):";
+	Log(LOG_FATAL) << "  Frame 0: 0x" << std::hex << (uintptr_t)__builtin_return_address(0) << std::dec;
 #elif __CYGWIN__
 	Log(LOG_FATAL) << "Unfortunately, no stack trace information is available";
 #else
@@ -1271,6 +1324,9 @@ bool openExplorer(const std::string &url)
 #elif __APPLE__
 	std::string cmd = "open \"" + url + "\"";
 	return (system(cmd.c_str()) == 0);
+#elif defined(__wii__)
+	(void)url;
+	return false;
 #else
 	std::string cmd = "xdg-open \"" + url + "\"";
 	return (system(cmd.c_str()) == 0);

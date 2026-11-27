@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "wii-base",
+      "hidden": true,
+      "description": "Base configuration for Nintendo Wii using devkitPro",
+      "generator": "Ninja",
+      "toolchainFile": "/opt/devkitpro/cmake/Wii.cmake"
+    },
+    {
+      "name": "wii-debug",
+      "displayName": "Wii: Debug",
+      "description": "Debug build with symbols for Dolphin troubleshooting",
+      "inherits": "wii-base",
+      "binaryDir": "${sourceDir}/build/debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "wii-release",
+      "displayName": "Wii: Release",
+      "description": "Optimized release build for physical hardware",
+      "inherits": "wii-base",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "wii-debug",
+      "displayName": "Wii: Debug",
+      "description": "Build the Wii debug target",
+      "configurePreset": "wii-debug"
+    },
+    {
+      "name": "wii-release",
+      "displayName": "Wii: Release",
+      "description": "Build the Wii release target",
+      "configurePreset": "wii-release"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "clangd.arguments": [
+    "--header-insertion=never",
+    "--query-driver=/opt/devkitpro/devkitPPC/bin/*"
+  ],
+  "cmake.configureOnOpen": false,
+  "cmake.copyCompileCommands": "${workspaceFolder}/compile_commands.json",
+  "editor.tabSize": 2,
+  "files.insertFinalNewline": true,
+  "files.trimFinalNewlines": true,
+  "files.trimTrailingWhitespace": true
+}

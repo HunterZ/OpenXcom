@@ -99,6 +99,10 @@ int main(int argc, char *argv[])
 	std::set_terminate(exceptionLogger);
 #endif
 
+#ifdef __wii__
+	CrossPlatform::setExePath(argv[0]);
+#endif
+
 	CrossPlatform::getErrorDialog();
 
 #ifndef NDEBUG
