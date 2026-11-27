@@ -19,6 +19,13 @@
 #include <stdint.h>
 #include "hqx.h"
 
+#ifdef __wii__
+/* Wii: no lookup table needed; rgb_to_yuv() computes on-the-fly */
+HQX_API void HQX_CALLCONV hqxInit(void)
+{
+    /* No-op */
+}
+#else
 uint32_t   RGBtoYUV[16777216];
 uint32_t   YUV1, YUV2;
 
@@ -36,3 +43,4 @@ HQX_API void HQX_CALLCONV hqxInit(void)
         RGBtoYUV[c] = (y << 16) + (u << 8) + v;
     }
 }
+#endif

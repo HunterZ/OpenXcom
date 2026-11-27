@@ -37,6 +37,19 @@
 #define trU   0x00000700
 #define trV   0x00000006
 
+#ifdef __wii__
+/* Wii: compute YUV on-the-fly to avoid a 64MB lookup table */
+static inline uint32_t rgb_to_yuv(uint32_t c)
+{
+    uint32_t r = (c >> 16) & 0xFF;
+    uint32_t g = (c >> 8) & 0xFF;
+    uint32_t b = c & 0xFF;
+    uint32_t y = (uint32_t)(0.299*r + 0.587*g + 0.114*b);
+    uint32_t u = (uint32_t)(-0.169*r - 0.331*g + 0.5*b) + 128;
+    uint32_t v = (uint32_t)(0.5*r - 0.419*g - 0.081*b) + 128;
+    return (y << 16) + (u << 8) + v;
+}
+#else
 /* RGB to YUV lookup table */
 extern uint32_t RGBtoYUV[16777216];
 
@@ -45,6 +58,7 @@ static inline uint32_t rgb_to_yuv(uint32_t c)
     // Mask against MASK_RGB to discard the alpha channel
     return RGBtoYUV[MASK_RGB & c];
 }
+#endif
 
 
 /* Test if there is difference in color */
