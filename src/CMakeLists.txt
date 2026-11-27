@@ -471,16 +471,30 @@ if ( set_exec_path )
   set ( EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}/bin )
 endif ()
 
+if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
+  set ( data_install_dir apps/openxcom )
+endif ()
+
 if ( FORCE_INSTALL_DATA_TO_BIN )
   set ( data_install_dir bin )
 endif ()
 
 add_executable ( openxcom  ${application_type} ${openxcom_src} ${openxcom_icon} )
-install ( TARGETS openxcom ${install_dest} DESTINATION ${CMAKE_INSTALL_BINDIR} )
 
-# Wii: convert the ELF to a .dol for the console
+# Wii: convert the ELF to a .dol and stage the HBC app via install
 if (CMAKE_SYSTEM_NAME STREQUAL "NintendoWii")
   ogc_create_dol ( openxcom )
+  # Stage the HBC app in the install directory: apps/openxcom/{boot.dol, meta.xml, icon.png, data/}
+  install ( FILES ${CMAKE_CURRENT_BINARY_DIR}/openxcom.dol
+    DESTINATION apps/openxcom RENAME boot.dol )
+  install ( FILES ${CMAKE_SOURCE_DIR}/res/wii/meta.xml
+    DESTINATION apps/openxcom )
+  install ( FILES ${CMAKE_SOURCE_DIR}/res/wii/icon.png
+    DESTINATION apps/openxcom )
+  install ( FILES ${CMAKE_SOURCE_DIR}/res/wii/README.txt
+    DESTINATION apps/openxcom )
+else ()
+  install ( TARGETS openxcom ${install_dest} DESTINATION ${CMAKE_INSTALL_BINDIR} )
 endif()
 # Extra link flags for Windows. They need to be set before the SDL/YAML link flags, otherwise you will get strange link errors ('Undefined reference to WinMain@16')
 if ( WIN32 )
@@ -527,12 +541,13 @@ endif ()
 
 set ( bin_data_dirs TFTD UFO common standard )
 foreach ( binpath ${bin_data_dirs} )
+  # Wii: data is staged via install only; no copies to the build directory
   if ( APPLE AND CREATE_BUNDLE )
     add_custom_command ( TARGET openxcom
       POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/bin/${binpath} ${bundle_path}/Contents/Resources/${binpath}
 	  VERBATIM )
-  else ()
+  elseif ( NOT CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
     add_custom_command ( TARGET openxcom
       POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/bin/${binpath} ${EXECUTABLE_OUTPUT_PATH}/${binpath}

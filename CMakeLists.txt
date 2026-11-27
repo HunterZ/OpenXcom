@@ -166,7 +166,7 @@ else ()
   set ( CPACK_PACKAGE_VERSION "${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}" )
 endif ()
 
-if ( BUILD_PACKAGE )
+if ( BUILD_PACKAGE AND NOT CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
   if ( NOT DEV_BUILD )
     string ( LENGTH "${git_dirty}" is_dirty )
     if ( ${is_dirty} GREATER 0 )
@@ -202,7 +202,7 @@ if ( BUILD_PACKAGE )
 )
 endif()
 
-if ( NOT WIN32 )
+if ( NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
   install(FILES "${CMAKE_SOURCE_DIR}/res/linux/openxcom.desktop"
     DESTINATION "${CMAKE_INSTALL_FULL_DATAROOTDIR}/applications")
   install(FILES "${CMAKE_SOURCE_DIR}/res/linux/icons/openxcom_48x48.png"

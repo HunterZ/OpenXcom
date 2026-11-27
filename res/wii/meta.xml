@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+    <name>OpenXcom</name>
+    <coder>The OpenXcom project</coder>
+    <version>1.0.0</version>
+    <release_date>20261127</release_date>
+    <short_description>Open-source clone of UFO: Enemy Unknown</short_description>
+    <long_description>OpenXcom is an open-source clone of the classic strategy game UFO: Enemy Unknown. This Wii port requires the original game data files (UFO or TFTD) to be present on the SD card. A USB keyboard is required for text input.</long_description>
+</app>

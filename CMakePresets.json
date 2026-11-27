@@ -6,7 +6,13 @@
       "hidden": true,
       "description": "Base configuration for Nintendo Wii using devkitPro",
       "generator": "Ninja",
-      "toolchainFile": "/opt/devkitpro/cmake/Wii.cmake"
+      "toolchainFile": "/opt/devkitpro/cmake/Wii.cmake",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": {
+          "value": "${sourceDir}/build/install",
+          "type": "PATH"
+        }
+      }
     },
     {
       "name": "wii-debug",
