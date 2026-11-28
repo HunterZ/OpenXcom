@@ -25,6 +25,16 @@
       }
     },
     {
+      "name": "wii-relwithdebinfo",
+      "displayName": "Wii: RelWithDebInfo",
+      "description": "Optimized build with debug symbols for emulator troubleshooting",
+      "inherits": "wii-base",
+      "binaryDir": "${sourceDir}/build/relwithdebinfo",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
       "name": "wii-release",
       "displayName": "Wii: Release",
       "description": "Optimized release build for physical hardware",
@@ -41,6 +51,12 @@
       "displayName": "Wii: Debug",
       "description": "Build the Wii debug target",
       "configurePreset": "wii-debug"
+    },
+    {
+      "name": "wii-relwithdebinfo",
+      "displayName": "Wii: RelWithDebInfo",
+      "description": "Build the Wii RelWithDebInfo target",
+      "configurePreset": "wii-relwithdebinfo"
     },
     {
       "name": "wii-release",
