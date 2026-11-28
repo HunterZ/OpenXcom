@@ -23,6 +23,9 @@
 #include <climits>
 #include <algorithm>
 #include "CrossPlatform.h"
+#ifdef __wii__
+#include "../wii/WiiPlatform.h"
+#endif
 #include "Logger.h"
 #include "Options.h"
 #include "LanguagePlurality.h"
@@ -170,7 +173,7 @@ void Language::getList(std::vector<std::string> &files, std::vector<std::string>
 void Language::load(const std::string &filename)
 {
 #ifdef __wii__
-	YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+	YAML::Node doc = YAML::Load(WiiPlatform::readFile(filename));
 #else
 	YAML::Node doc = YAML::LoadFile(filename);
 #endif

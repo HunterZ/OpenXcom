@@ -20,6 +20,9 @@
 #include "../version.h"
 #include "ModInfo.h"
 #include "CrossPlatform.h"
+#ifdef __wii__
+#include "../wii/WiiPlatform.h"
+#endif
 #include <yaml-cpp/yaml.h>
 
 namespace OpenXcom
@@ -70,7 +73,7 @@ bool findCompatibleEngine(const EngineData (&l)[I], const std::string& v)
 void ModInfo::load(const std::string &filename)
 {
 #ifdef __wii__
-	const YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+	const YAML::Node doc = YAML::Load(WiiPlatform::readFile(filename));
 #else
 	const YAML::Node doc = YAML::LoadFile(filename);
 #endif

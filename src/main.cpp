@@ -20,6 +20,9 @@
 #include "version.h"
 #include "Engine/Logger.h"
 #include "Engine/CrossPlatform.h"
+#ifdef __wii__
+#include "wii/WiiPlatform.h"
+#endif
 #include "Engine/Game.h"
 #include "Engine/Options.h"
 #include "Menu/StartState.h"
@@ -100,7 +103,7 @@ int main(int argc, char *argv[])
 #endif
 
 #ifdef __wii__
-	CrossPlatform::setExePath(argv[0]);
+	WiiPlatform::setExePath(argv[0]);
 #endif
 
 	CrossPlatform::getErrorDialog();

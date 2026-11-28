@@ -67,6 +67,7 @@
 #include <cstdlib>
 #include <unistd.h>
 #include <sys/types.h>
+#include "../wii/WiiPlatform.h"
 #define MAXPATHLEN PATH_MAX
 #else
 #include <iostream>
@@ -98,72 +99,6 @@ namespace CrossPlatform
 {
 	std::string errorDlg;
 
-#ifdef __wii__
-static std::string _exePath;
-
-void setExePath(const std::string &path)
-{
-	_exePath = path;
-}
-
-static std::string getExeDir()
-{
-	size_t lastSlash = _exePath.find_last_of('/');
-	if (lastSlash != std::string::npos)
-		return _exePath.substr(0, lastSlash + 1);
-	return "./";
-}
-
-std::string readFile(const std::string &path)
-{
-	std::string data;
-	FILE *fp = fopen(path.c_str(), "rb");
-	if (fp)
-	{
-		fseek(fp, 0, SEEK_END);
-		long size = ftell(fp);
-		fseek(fp, 0, SEEK_SET);
-		if (size > 0)
-		{
-			data.resize((size_t)size);
-			if (fread(&data[0], 1, (size_t)size, fp) != (size_t)size)
-			{
-				data.clear();
-			}
-		}
-		fclose(fp);
-	}
-	return data;
-}
-
-
-bool readBinaryFile(const std::string &path, std::vector<char> &data)
-{
-	FILE *fp = fopen(path.c_str(), "rb");
-	if (!fp)
-	{
-		return false;
-	}
-	fseek(fp, 0, SEEK_END);
-	long size = ftell(fp);
-	fseek(fp, 0, SEEK_SET);
-	if (size <= 0)
-	{
-		fclose(fp);
-		return false;
-	}
-	data.resize((size_t)size);
-	if (fread(&data[0], 1, (size_t)size, fp) != (size_t)size)
-	{
-		data.clear();
-		fclose(fp);
-		return false;
-	}
-	fclose(fp);
-	return true;
-}
-
-#endif
 
 /**
  * Determines the available Linux error dialogs.
@@ -222,7 +157,7 @@ void showError(const std::string &error)
 static char const *getHome()
 {
 #ifdef __wii__
-	return _exePath.c_str();
+	return WiiPlatform::getExePath().c_str();
 #else
 	char const *home = getenv("HOME");
 	if (!home)
@@ -249,7 +184,7 @@ std::vector<std::string> findDataFolders()
 #endif
 
 #ifdef __wii__
-	list.push_back(getExeDir());
+	list.push_back(getExeFolder());
 	list.push_back("./");
 	return list;
 #endif
@@ -375,7 +310,7 @@ std::vector<std::string> findUserFolders()
 #endif
 
 #ifdef __wii__
-	list.push_back(getExeDir() + "user/");
+	list.push_back(getExeFolder() + "user/");
 	list.push_back("./user/");
 	return list;
 #endif
@@ -451,7 +386,7 @@ std::string findConfigFolder()
 #endif
 
 #ifdef __wii__
-	return getExeDir();
+	return getExeFolder();
 #endif
 
 #if defined(_WIN32) || defined(__APPLE__)
@@ -1406,6 +1341,9 @@ std::string getExeFolder()
 		auto ret = Unicode::convWcToMb(dest) + "/";
 		return ret;
 	}
+#endif
+#ifdef __wii__
+	return WiiPlatform::getExePath();
 #endif
 	return std::string();
 }

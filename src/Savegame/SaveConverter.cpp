@@ -25,6 +25,9 @@
 #include <bitset>
 #include "../Engine/Options.h"
 #include "../Engine/CrossPlatform.h"
+#ifdef __wii__
+#include "../wii/WiiPlatform.h"
+#endif
 #include "../Engine/Exception.h"
 #include "../Engine/Language.h"
 #include "../Mod/Mod.h"
@@ -77,7 +80,7 @@ char *SaveConverter::binaryBuffer(const std::string &filename, std::vector<char>
 {
 	std::string s = _savePath + CrossPlatform::PATH_SEPARATOR + filename;
 #ifdef __wii__
-	if (!CrossPlatform::readBinaryFile(s, buffer))
+	if (!WiiPlatform::readBinaryFile(s, buffer))
 	{
 		throw Exception(filename + " not found");
 	}
@@ -133,7 +136,7 @@ void SaveConverter::getList(Language *lang, SaveOriginal info[NUM_SAVES])
 		ss << Options::getMasterUserFolder() << "GAME_" << id << CrossPlatform::PATH_SEPARATOR << "SAVEINFO.DAT";
 #ifdef __wii__
 		std::vector<char> buffer;
-		if (CrossPlatform::readBinaryFile(ss.str(), buffer))
+		if (WiiPlatform::readBinaryFile(ss.str(), buffer))
 		{
 			char *data = &buffer[0];
 #else

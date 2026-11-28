@@ -50,6 +50,9 @@
 #include "../Engine/Logger.h"
 #include "../Basescape/CraftInfoState.h"
 #include "../Engine/CrossPlatform.h"
+#ifdef __wii__
+#include "../wii/WiiPlatform.h"
+#endif
 #include "../Mod/RuleAlienMission.h"
 #include "../Mod/RuleGlobe.h"
 
@@ -268,7 +271,7 @@ void NewBattleState::load(const std::string &filename)
 		try
 		{
 #ifdef __wii__
-			YAML::Node doc = YAML::Load(CrossPlatform::readFile(s));
+			YAML::Node doc = YAML::Load(WiiPlatform::readFile(s));
 #else
 			YAML::Node doc = YAML::LoadFile(s);
 #endif

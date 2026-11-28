@@ -28,6 +28,7 @@
 #include <sstream>
 #ifdef __wii__
 #include "../wii/WiiFile.h"
+#include "../wii/WiiPlatform.h"
 #else
 #include <fstream>
 #endif
@@ -917,7 +918,7 @@ void userSplitMasters()
 			{
 				std::string srcFile = _userFolder + (*j);
 	#ifdef __wii__
-				YAML::Node doc = YAML::Load(CrossPlatform::readFile(srcFile));
+				YAML::Node doc = YAML::Load(WiiPlatform::readFile(srcFile));
 	#else
 				YAML::Node doc = YAML::LoadFile(srcFile);
 	#endif
@@ -981,7 +982,7 @@ bool load(const std::string &filename)
 	try
 	{
 #ifdef __wii__
-		YAML::Node doc = YAML::Load(CrossPlatform::readFile(s));
+		YAML::Node doc = YAML::Load(WiiPlatform::readFile(s));
 #else
 		YAML::Node doc = YAML::LoadFile(s);
 #endif
@@ -1077,7 +1078,7 @@ bool save(bool reset, const std::string &filename)
 		try
 		{
 #ifdef __wii__
-			YAML::Node doc = YAML::Load(CrossPlatform::readFile(s));
+			YAML::Node doc = YAML::Load(WiiPlatform::readFile(s));
 #else
 			YAML::Node doc = YAML::LoadFile(s);
 #endif

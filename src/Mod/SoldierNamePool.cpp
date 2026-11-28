@@ -22,7 +22,7 @@
 #include "../Engine/RNG.h"
 #include "../Engine/Language.h"
 #ifdef __wii__
-#include "../Engine/CrossPlatform.h"
+#include "../wii/WiiPlatform.h"
 #endif
 
 namespace OpenXcom
@@ -49,7 +49,7 @@ SoldierNamePool::~SoldierNamePool()
 void SoldierNamePool::load(const std::string &filename)
 {
 #ifdef __wii__
-	YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+	YAML::Node doc = YAML::Load(WiiPlatform::readFile(filename));
 #else
 	YAML::Node doc = YAML::LoadFile(filename);
 #endif

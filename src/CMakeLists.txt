@@ -473,7 +473,7 @@ endif ()
 
 if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
   set ( data_install_dir apps/openxcom )
-  set ( wii_src wii/WiiFile.cpp )
+  set ( wii_src wii/WiiFile.h wii/WiiFile.cpp wii/WiiPlatform.h wii/WiiPlatform.cpp )
   set ( openxcom_src ${openxcom_src} ${wii_src} )
 endif ()
 

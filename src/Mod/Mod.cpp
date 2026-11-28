@@ -23,6 +23,9 @@
 #include <climits>
 #include <cassert>
 #include "../Engine/CrossPlatform.h"
+#ifdef __wii__
+#include "../wii/WiiPlatform.h"
+#endif
 #include "../Engine/FileMap.h"
 #include "../Engine/Palette.h"
 #include "../Engine/Font.h"
@@ -1039,7 +1042,7 @@ void Mod::loadMod(const std::vector<std::string> &rulesetFiles)
 void Mod::loadResourceConfigFile(const std::string &filename)
 {
 #ifdef __wii__
-	YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+	YAML::Node doc = YAML::Load(WiiPlatform::readFile(filename));
 #else
 	YAML::Node doc = YAML::LoadFile(filename);
 #endif
@@ -1149,7 +1152,7 @@ void Mod::loadConstants(const YAML::Node &node)
 void Mod::loadFile(const std::string &filename)
 {
 #ifdef __wii__
-	YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+	YAML::Node doc = YAML::Load(WiiPlatform::readFile(filename));
 #else
 	YAML::Node doc = YAML::LoadFile(filename);
 #endif
@@ -3361,7 +3364,7 @@ void Mod::loadExtraResources()
 {
 	// Load fonts
 #ifdef __wii__
-	YAML::Node doc = YAML::Load(CrossPlatform::readFile(FileMap::getFilePath("Language/" + _fontName)));
+	YAML::Node doc = YAML::Load(WiiPlatform::readFile(FileMap::getFilePath("Language/" + _fontName)));
 #else
 	YAML::Node doc = YAML::LoadFile(FileMap::getFilePath("Language/" + _fontName));
 #endif

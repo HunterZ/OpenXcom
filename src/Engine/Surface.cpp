@@ -21,7 +21,7 @@
 #include <vector>
 #ifdef __wii__
 #include "../wii/WiiFile.h"
-#include "CrossPlatform.h"
+#include "../wii/WiiPlatform.h"
 #else
 #include <fstream>
 #endif
@@ -279,7 +279,7 @@ void Surface::loadScr(const std::string &filename)
 {
 #ifdef __wii__
 	std::vector<char> buffer;
-	if (!CrossPlatform::readBinaryFile(filename, buffer))
+	if (!WiiPlatform::readBinaryFile(filename, buffer))
 	{
 		throw Exception(filename + " not found");
 	}

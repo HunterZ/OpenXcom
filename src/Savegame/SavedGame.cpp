@@ -31,6 +31,9 @@
 #include "../Engine/Exception.h"
 #include "../Engine/Options.h"
 #include "../Engine/CrossPlatform.h"
+#ifdef __wii__
+#include "../wii/WiiPlatform.h"
+#endif
 #include "SavedBattleGame.h"
 #include "SerializationHelper.h"
 #include "GameTime.h"
@@ -262,7 +265,7 @@ SaveInfo SavedGame::getSaveInfo(const std::string &file, Language *lang)
 {
 	std::string fullname = Options::getMasterUserFolder() + file;
 #ifdef __wii__
-	YAML::Node doc = YAML::Load(CrossPlatform::readFile(fullname));
+	YAML::Node doc = YAML::Load(WiiPlatform::readFile(fullname));
 #else
 	YAML::Node doc = YAML::LoadFile(fullname);
 #endif
