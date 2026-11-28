@@ -13,9 +13,10 @@
 #include "OpenGL.h"
 #include <SDL.h>
 #include <yaml-cpp/yaml.h>
-#include <fstream>
 #ifdef __wii__
 #include "../wii/WiiPlatform.h"
+#else
+#include <fstream>
 #endif
 
 #include "Logger.h"

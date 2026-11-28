@@ -19,15 +19,16 @@
 #include "SaveConverter.h"
 #include <yaml-cpp/yaml.h>
 #include <SDL_endian.h>
+#ifdef __wii__
+#include "../wii/WiiPlatform.h"
+#else
 #include <fstream>
+#endif
 #include <sstream>
 #include <iomanip>
 #include <bitset>
 #include "../Engine/Options.h"
 #include "../Engine/CrossPlatform.h"
-#ifdef __wii__
-#include "../wii/WiiPlatform.h"
-#endif
 #include "../Engine/Exception.h"
 #include "../Engine/Language.h"
 #include "../Mod/Mod.h"

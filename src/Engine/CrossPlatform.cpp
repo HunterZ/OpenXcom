@@ -59,7 +59,6 @@
 #endif
 #elif defined(__wii__)
 #include <iostream>
-#include <fstream>
 #include <locale>
 #include <SDL_image.h>
 #include <cstring>
