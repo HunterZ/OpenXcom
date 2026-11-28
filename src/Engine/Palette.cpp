@@ -61,7 +61,7 @@ void Palette::loadDat(const std::string &filename, int ncolors, int offset)
 
 	// Load file and put colors in palette
 #ifdef __wii__
-	WiiFile palFile(filename.c_str(), "rb");
+	WiiFile palFile(filename, "rb");
 #else
 	std::ifstream palFile (filename.c_str(), std::ios::in | std::ios::binary);
 #endif
@@ -113,7 +113,7 @@ Uint32 Palette::getRGBA(SDL_Color* pal, Uint8 color)
 void Palette::savePal(const std::string &file) const
 {
 #ifdef __wii__
-	WiiFile out(file.c_str(), "wb");
+	WiiFile out(file, "wb");
 #else
 	std::ofstream out(file.c_str(), std::ios::out | std::ios::binary);
 #endif

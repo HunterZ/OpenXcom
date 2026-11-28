@@ -574,7 +574,7 @@ void SavedGame::save(const std::string &filename) const
 	std::string savPath = Options::getMasterUserFolder() + filename;
 	std::string tmpPath = savPath + ".tmp";
 #ifdef __wii__
-	WiiFile tmp(tmpPath.c_str(), "wb");
+	WiiFile tmp(tmpPath, "wb");
 #else
 	std::ofstream tmp(tmpPath.c_str());
 #endif
@@ -707,7 +707,7 @@ void SavedGame::save(const std::string &filename) const
 	// If temp went fine, save for real
 	// If this goes wrong, they will have the temp
 #ifdef __wii__
-	WiiFile sav(savPath.c_str(), "wb");
+	WiiFile sav(savPath, "wb");
 #else
 	std::ofstream sav(savPath.c_str());
 #endif

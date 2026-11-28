@@ -83,7 +83,7 @@ void SurfaceSet::loadPck(const std::string &pck, const std::string &tab)
 	if (!tab.empty())
 	{
 #ifdef __wii__
-		WiiFile offsetFile(tab.c_str(), "rb");
+		WiiFile offsetFile(tab, "rb");
 #else
 		std::ifstream offsetFile(tab.c_str(), std::ios::in | std::ios::binary);
 #endif
@@ -122,7 +122,7 @@ void SurfaceSet::loadPck(const std::string &pck, const std::string &tab)
 
 	// Load PCK and put pixels in surfaces
 #ifdef __wii__
-	WiiFile imgFile(pck.c_str(), "rb");
+	WiiFile imgFile(pck, "rb");
 #else
 	std::ifstream imgFile (pck.c_str(), std::ios::in | std::ios::binary);
 #endif
@@ -186,7 +186,7 @@ void SurfaceSet::loadDat(const std::string &filename)
 
 	// Load file and put pixels in surface
 #ifdef __wii__
-	WiiFile imgFile(filename.c_str(), "rb");
+	WiiFile imgFile(filename, "rb");
 #else
 	std::ifstream imgFile (filename.c_str(), std::ios::in | std::ios::binary);
 #endif

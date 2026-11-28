@@ -381,7 +381,7 @@ void Surface::loadSpk(const std::string &filename)
 {
 	// Load file and put pixels in surface
 #ifdef __wii__
-	WiiFile imgFile(filename.c_str(), "rb");
+	WiiFile imgFile(filename, "rb");
 #else
 	std::ifstream imgFile(filename.c_str(), std::ios::in | std::ios::binary);
 #endif
@@ -441,7 +441,7 @@ void Surface::loadBdy(const std::string &filename)
 {
 	// Load file and put pixels in surface
 #ifdef __wii__
-	WiiFile imgFile(filename.c_str(), "rb");
+	WiiFile imgFile(filename, "rb");
 #else
 	std::ifstream imgFile(filename.c_str(), std::ios::in | std::ios::binary);
 #endif

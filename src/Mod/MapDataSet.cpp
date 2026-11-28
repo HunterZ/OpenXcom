@@ -161,7 +161,7 @@ void MapDataSet::loadData(MCDPatch *patch)
 	// Load Terrain Data from MCD file
 	std::string fname = "TERRAIN/" + _name + ".MCD";
 #ifdef __wii__
-	WiiFile mapFile(FileMap::getFilePath(fname).c_str(), "rb");
+	WiiFile mapFile(FileMap::getFilePath(fname), "rb");
 #else
 	std::ifstream mapFile(FileMap::getFilePath(fname).c_str(), std::ios::in | std::ios::binary);
 #endif

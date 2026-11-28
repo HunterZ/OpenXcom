@@ -1567,27 +1567,19 @@ int BattlescapeGenerator::loadMAP(MapBlock *mapblock, int xoff, int yoff, RuleTe
 	int x = xoff, y = yoff, z = 0;
 	char size[3];
 	unsigned char value[4];
-#ifdef __wii__
-	std::string filename = "MAPS/" + mapblock->getName() + ".MAP";
-#else
 	std::ostringstream filename;
 	filename << "MAPS/" << mapblock->getName() << ".MAP";
-#endif
 	unsigned int terrainObjectID;
 
 	// Load file
 #ifdef __wii__
-	WiiFile mapFile(FileMap::getFilePath(filename).c_str(), "rb");
+	WiiFile mapFile(FileMap::getFilePath(filename.str()), "rb");
 #else
 	std::ifstream mapFile (FileMap::getFilePath(filename.str()).c_str(), std::ios::in| std::ios::binary);
 #endif
 	if (!mapFile)
 	{
-#ifdef __wii__
-		throw Exception(filename + " not found");
-#else
 		throw Exception(filename.str() + " not found");
-#endif
 	}
 
 	mapFile.read((char*)&size, sizeof(size));
@@ -1597,21 +1589,6 @@ int BattlescapeGenerator::loadMAP(MapBlock *mapblock, int xoff, int yoff, RuleTe
 
 	mapblock->setSizeZ(sizez);
 
-#ifdef __wii__
-	std::string ss;
-	if (sizez > _save->getMapSizeZ())
-	{
-		ss = "Height of map " + filename + " too big for this mission, block is " + std::to_string(sizez) + ", expected: " + std::to_string(_save->getMapSizeZ());
-		throw Exception(ss);
-	}
-
-	if (sizex != mapblock->getSizeX() ||
-		sizey != mapblock->getSizeY())
-	{
-		ss = "Map block is not of the size specified " + filename + " is " + std::to_string(sizex) + "x" + std::to_string(sizey) + " , expected: " + std::to_string(mapblock->getSizeX()) + "x" + std::to_string(mapblock->getSizeY());
-		throw Exception(ss);
-	}
-#else
 	std::ostringstream ss;
 	if (sizez > _save->getMapSizeZ())
 	{
@@ -1625,7 +1602,6 @@ int BattlescapeGenerator::loadMAP(MapBlock *mapblock, int xoff, int yoff, RuleTe
 		ss << "Map block is not of the size specified " + filename.str() + " is " << sizex << "x" << sizey << " , expected: " << mapblock->getSizeX() << "x" << mapblock->getSizeY();
 		throw Exception(ss.str());
 	}
-#endif
 
 	z += sizez - 1;
 
@@ -1692,11 +1668,7 @@ int BattlescapeGenerator::loadMAP(MapBlock *mapblock, int xoff, int yoff, RuleTe
 
 	if (!mapFile.eof())
 	{
-#ifdef __wii__
-		throw Exception("Invalid MAP file: " + filename);
-#else
 		throw Exception("Invalid MAP file: " + filename.str());
-#endif
 	}
 
 	mapFile.close();
@@ -1730,26 +1702,18 @@ int BattlescapeGenerator::loadMAP(MapBlock *mapblock, int xoff, int yoff, RuleTe
 void BattlescapeGenerator::loadRMP(MapBlock *mapblock, int xoff, int yoff, int segment)
 {
 	unsigned char value[24];
-#ifdef __wii__
-	std::string filename = "ROUTES/" + mapblock->getName() + ".RMP";
-#else
 	std::ostringstream filename;
 	filename << "ROUTES/" << mapblock->getName() << ".RMP";
-#endif
 
 	// Load file
 #ifdef __wii__
-	WiiFile mapFile(FileMap::getFilePath(filename).c_str(), "rb");
+	WiiFile mapFile(FileMap::getFilePath(filename.str()), "rb");
 #else
 	std::ifstream mapFile (FileMap::getFilePath(filename.str()).c_str(), std::ios::in| std::ios::binary);
 #endif
 	if (!mapFile)
 	{
-#ifdef __wii__
-		throw Exception(filename + " not found");
-#else
 		throw Exception(filename.str() + " not found");
-#endif
 	}
 
 	size_t nodeOffset = _save->getNodes()->size();
@@ -1797,11 +1761,7 @@ void BattlescapeGenerator::loadRMP(MapBlock *mapblock, int xoff, int yoff, int s
 			// that way, all the connections will still line up properly in the array.
 			node = new Node();
 			node->setDummy(true);
-#ifdef __wii__
-			Log(LOG_INFO) << "Bad node in RMP file: " << filename << " Node #" << nodesAdded << " is outside map boundaries at X:" << pos_x << " Y:" << pos_y << " Z:" << pos_z << ". Culling Node.";
-#else
 			Log(LOG_INFO) << "Bad node in RMP file: " << filename.str() << " Node #" << nodesAdded << " is outside map boundaries at X:" << pos_x << " Y:" << pos_y << " Z:" << pos_z << ". Culling Node.";
-#endif
 			badNodes.push_back(nodesAdded);
 		}
 		_save->getNodes()->push_back(node);
@@ -1819,11 +1779,7 @@ void BattlescapeGenerator::loadRMP(MapBlock *mapblock, int xoff, int yoff, int s
 				{
 					if (*k - nodeOffset == (unsigned)*i)
 					{
-#ifdef __wii__
-						Log(LOG_INFO) << "RMP file: " << filename << " Node #" << nodeCounter - 1 << " is linked to Node #" << *i << ", which was culled. Terminating Link.";
-#else
 						Log(LOG_INFO) << "RMP file: " << filename.str() << " Node #" << nodeCounter - 1 << " is linked to Node #" << *i << ", which was culled. Terminating Link.";
-#endif
 						*k = -1;
 					}
 				}
@@ -1834,11 +1790,7 @@ void BattlescapeGenerator::loadRMP(MapBlock *mapblock, int xoff, int yoff, int s
 
 	if (!mapFile.eof())
 	{
-#ifdef __wii__
-		throw Exception("Invalid RMP file: " + filename);
-#else
 		throw Exception("Invalid RMP file: " + filename.str());
-#endif
 	}
 
 	mapFile.close();

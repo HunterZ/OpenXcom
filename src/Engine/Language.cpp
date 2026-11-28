@@ -380,7 +380,7 @@ LocalizedText Language::getString(const std::string &id, SoldierGender gender) c
 void Language::toHtml(const std::string &filename) const
 {
 #ifdef __wii__
-	WiiFile htmlFile(filename.c_str(), "wb");
+	WiiFile htmlFile(filename, "wb");
 #else
 	std::ofstream htmlFile (filename.c_str(), std::ios::out);
 #endif

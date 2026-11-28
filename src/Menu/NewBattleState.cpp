@@ -358,7 +358,7 @@ void NewBattleState::save(const std::string &filename)
 {
 	std::string s = Options::getMasterUserFolder() + filename + ".cfg";
 #ifdef __wii__
-	WiiFile sav(s.c_str(), "wb");
+	WiiFile sav(s, "wb");
 #else
 	std::ofstream sav(s.c_str());
 #endif

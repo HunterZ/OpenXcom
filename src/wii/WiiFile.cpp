@@ -19,23 +19,17 @@ namespace OpenXcom
 {
 WiiFile::WiiFile() = default;
 
-WiiFile::WiiFile(const char *path, const char *mode)
-{
-	_fp = fopen(path, mode);
-	if (!_fp) _failed = true;
-}
-
 WiiFile::WiiFile(const std::string &path, const char *mode)
 {
 	_fp = fopen(path.c_str(), mode);
 	if (!_fp) _failed = true;
 }
 
-WiiFile &WiiFile::open(const char *path, const char *mode, const bool atEnd)
+WiiFile &WiiFile::open(const std::string &path, const char *mode, const bool atEnd)
 {
 	close();
 	_failed = false;
-	_fp = fopen(path, mode);
+	_fp = fopen(path.c_str(), mode);
 	if (!_fp) _failed = true;
 	else if (atEnd) fseek(_fp, 0, SEEK_END);
 	return *this;

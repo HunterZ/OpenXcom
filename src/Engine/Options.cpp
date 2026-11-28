@@ -917,11 +917,11 @@ void userSplitMasters()
 			for (std::vector<std::string>::iterator j = saves.begin(); j != saves.end();)
 			{
 				std::string srcFile = _userFolder + (*j);
-	#ifdef __wii__
+#ifdef __wii__
 				YAML::Node doc = YAML::Load(WiiPlatform::readFile(srcFile));
-	#else
+#else
 				YAML::Node doc = YAML::LoadFile(srcFile);
-	#endif
+#endif
 				std::vector<std::string> srcMods = doc["mods"].as<std::vector< std::string> >(std::vector<std::string>());
 				if (std::find(srcMods.begin(), srcMods.end(), (*i)) != srcMods.end())
 				{
@@ -1094,11 +1094,11 @@ bool save(bool reset, const std::string &filename)
 	}
 
 	// Save new values
-	#ifdef __wii__
-	WiiFile sav(s.c_str(), "wb");
-	#else
+#ifdef __wii__
+	WiiFile sav(s, "wb");
+#else
 	std::ofstream sav(s.c_str());
-	#endif
+#endif
 	if (!sav)
 	{
 		Log(LOG_WARNING) << "Failed to save " << filename << ".cfg";
@@ -1123,11 +1123,7 @@ bool save(bool reset, const std::string &filename)
 
 		YAML::Emitter out;
 		writeNode(doc, out);
-		#ifdef __wii__
-		sav << out.c_str() << '\n';
-		#else
 		sav << out.c_str() << std::endl;
-		#endif
 	}
 	catch (YAML::Exception &e)
 	{

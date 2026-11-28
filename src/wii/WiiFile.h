@@ -23,14 +23,11 @@ public:
 	explicit WiiFile();
 
 	/// Opens a file for reading (default) or writing.
-	explicit WiiFile(const char *path, const char *mode = "rb");
-
-	/// Opens a file for reading (default) or writing.
 	explicit WiiFile(const std::string &path, const char *mode = "rb");
 
 	/// Opens a file (mirrors std::ifstream::open).
 	/// If atEnd is true, positions the read pointer at the end (mirrors std::ifstream::ate).
-	WiiFile &open(const char *path, const char *mode = "rb", const bool atEnd = false);
+	WiiFile &open(const std::string &path, const char *mode = "rb", const bool atEnd = false);
 
 	/// Closes the file.
 	~WiiFile();

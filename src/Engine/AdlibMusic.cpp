@@ -92,7 +92,7 @@ AdlibMusic::~AdlibMusic()
 void AdlibMusic::load(const std::string &filename)
 {
 #ifdef __wii__
-	WiiFile file(filename.c_str(), "rb");
+	WiiFile file(filename, "rb");
 #else
 	std::ifstream file(filename.c_str(), std::ios::binary);
 #endif

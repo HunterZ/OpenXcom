@@ -172,7 +172,7 @@ void RuleGlobe::loadDat(const std::string &filename)
 {
 	// Load file
 #ifdef __wii__
-	WiiFile mapFile(filename.c_str(), "rb");
+	WiiFile mapFile(filename, "rb");
 #else
 	std::ifstream mapFile (filename.c_str(), std::ios::in | std::ios::binary);
 #endif
