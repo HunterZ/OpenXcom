@@ -30,15 +30,16 @@
 #include <cassert>
 #include <string.h>
 #include <SDL_mixer.h>
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#else
 #include <fstream>
+#endif
 #include "Logger.h"
 #include "Screen.h"
 #include "Surface.h"
 #include "Options.h"
 #include "Game.h"
-#ifdef __wii__
-#include "../wii/WiiFile.h"
-#endif
 
 namespace OpenXcom
 {

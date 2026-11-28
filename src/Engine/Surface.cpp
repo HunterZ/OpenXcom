@@ -87,6 +87,7 @@ inline void* NewAligned(int bpp, int width, int height)
 	{
 		throw Exception("Failed to allocate surface");
 	}
+
 	#else
 	int rc;
 	if ((rc = posix_memalign(&buffer, 16, total)))
@@ -283,7 +284,6 @@ void Surface::loadScr(const std::string &filename)
 	{
 		throw Exception(filename + " not found");
 	}
-	loadRaw(buffer);
 #else
 	// Load file and put pixels in surface
 	std::ifstream imgFile(filename.c_str(), std::ios::binary);
@@ -293,8 +293,8 @@ void Surface::loadScr(const std::string &filename)
 	}
 
 	std::vector<char> buffer((std::istreambuf_iterator<char>(imgFile)), (std::istreambuf_iterator<char>()));
-	loadRaw(buffer);
 #endif
+	loadRaw(buffer);
 }
 
 /**

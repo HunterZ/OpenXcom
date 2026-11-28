@@ -548,12 +548,12 @@ endif ()
 
 set ( bin_data_dirs TFTD UFO common standard )
 foreach ( binpath ${bin_data_dirs} )
-  # Wii: data is staged via install only; no copies to the build directory
   if ( APPLE AND CREATE_BUNDLE )
     add_custom_command ( TARGET openxcom
       POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/bin/${binpath} ${bundle_path}/Contents/Resources/${binpath}
 	  VERBATIM )
+  # Wii: data is staged via install only; no copies to the build directory
   elseif ( NOT CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
     add_custom_command ( TARGET openxcom
       POST_BUILD
@@ -592,8 +592,7 @@ if ( MSVC OR "${CMAKE_GENERATOR}" STREQUAL "Xcode" )
   source_group ( "Ufopedia" FILES ${ufopedia_src} )
   if ( APPLE )
     source_group ( "SDL" FILES ${sdl_src} )
-  endif ()
-  if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
+  elseif ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
     source_group ( "Wii" FILES ${wii_src} )
   endif ()
 endif ()

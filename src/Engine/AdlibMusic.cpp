@@ -17,7 +17,11 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "AdlibMusic.h"
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#else
 #include <fstream>
+#endif
 #include <algorithm>
 #include "Exception.h"
 #include "Options.h"
@@ -25,9 +29,6 @@
 #include "Game.h"
 #include "Adlib/fmopl.h"
 #include "Adlib/adlplayer.h"
-#ifdef __wii__
-#include "../wii/WiiFile.h"
-#endif
 
 extern FM_OPL* opl[2];
 
