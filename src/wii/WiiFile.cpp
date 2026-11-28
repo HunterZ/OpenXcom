@@ -73,8 +73,16 @@ void WiiFile::close()
 WiiFile &WiiFile::read(void *buf, const size_t count)
 {
 	if (!_fp) { _failed = true; return *this; }
-	if (fread(buf, 1, count, _fp) != count)
+	const size_t got = fread(buf, 1, count, _fp);
+	if (got != count)
+	{
 		_failed = true;
+		_lastReadPartial = (got > 0);
+	}
+	else
+	{
+		_lastReadPartial = false;
+	}
 	return *this;
 }
 
@@ -94,13 +102,23 @@ WiiFile &WiiFile::operator<<(const std::string &s)
 	return *this;
 }
 
-// WiiFile &WiiFile::operator<<(const char c)
-// {
-// 	if (!_fp) { _failed = true; return *this; }
-// 	if (fwrite(&c, 1, 1, _fp) != 1)
-// 		_failed = true;
-// 	return *this;
-// }
+WiiFile &WiiFile::operator<<(const char c)
+{
+	if (!_fp) { _failed = true; return *this; }
+	if (fwrite(&c, 1, 1, _fp) != 1)
+		_failed = true;
+	return *this;
+}
+
+WiiFile &WiiFile::operator<<(std::ostream &(*)(std::ostream &))
+{
+	if (!_fp) { _failed = true; return *this; }
+	const char nl = '\n';
+	if (fwrite(&nl, 1, 1, _fp) != 1)
+		_failed = true;
+	fflush(_fp);
+	return *this;
+}
 
 std::ios::pos_type WiiFile::tellg() const
 {
@@ -141,6 +159,12 @@ int WiiFile::peek()
 	if (c != EOF)
 		fseek(_fp, -1, SEEK_CUR);
 	return c;
+}
+
+bool WiiFile::eof() const
+{
+	if (!_fp) return true;
+	return !_lastReadPartial;
 }
 }
 #endif

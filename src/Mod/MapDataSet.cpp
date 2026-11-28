@@ -18,7 +18,11 @@
  */
 #include "MapDataSet.h"
 #include "MapData.h"
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#else
 #include <fstream>
+#endif
 #include <sstream>
 #include <SDL_endian.h>
 #include "../Engine/Exception.h"
@@ -156,7 +160,11 @@ void MapDataSet::loadData(MCDPatch *patch)
 
 	// Load Terrain Data from MCD file
 	std::string fname = "TERRAIN/" + _name + ".MCD";
+#ifdef __wii__
+	WiiFile mapFile(FileMap::getFilePath(fname).c_str(), "rb");
+#else
 	std::ifstream mapFile(FileMap::getFilePath(fname).c_str(), std::ios::in | std::ios::binary);
+#endif
 	if (!mapFile)
 	{
 		throw Exception(fname + " not found");

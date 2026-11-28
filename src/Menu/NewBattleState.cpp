@@ -18,7 +18,12 @@
  */
 #include "NewBattleState.h"
 #include <cmath>
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#include "../wii/WiiPlatform.h"
+#else
 #include <fstream>
+#endif
 #include <algorithm>
 #include <yaml-cpp/yaml.h>
 #include "../Engine/Game.h"
@@ -50,9 +55,6 @@
 #include "../Engine/Logger.h"
 #include "../Basescape/CraftInfoState.h"
 #include "../Engine/CrossPlatform.h"
-#ifdef __wii__
-#include "../wii/WiiPlatform.h"
-#endif
 #include "../Mod/RuleAlienMission.h"
 #include "../Mod/RuleGlobe.h"
 
@@ -355,7 +357,11 @@ void NewBattleState::load(const std::string &filename)
 void NewBattleState::save(const std::string &filename)
 {
 	std::string s = Options::getMasterUserFolder() + filename + ".cfg";
+#ifdef __wii__
+	WiiFile sav(s.c_str(), "wb");
+#else
 	std::ofstream sav(s.c_str());
+#endif
 	if (!sav)
 	{
 		Log(LOG_WARNING) << "Failed to save " << filename << ".cfg";

@@ -17,15 +17,17 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "Language.h"
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#include "../wii/WiiPlatform.h"
+#else
 #include <fstream>
+#endif
 #include <cassert>
 #include <set>
 #include <climits>
 #include <algorithm>
 #include "CrossPlatform.h"
-#ifdef __wii__
-#include "../wii/WiiPlatform.h"
-#endif
 #include "Logger.h"
 #include "Options.h"
 #include "LanguagePlurality.h"
@@ -377,7 +379,11 @@ LocalizedText Language::getString(const std::string &id, SoldierGender gender) c
  */
 void Language::toHtml(const std::string &filename) const
 {
+#ifdef __wii__
+	WiiFile htmlFile(filename.c_str(), "wb");
+#else
 	std::ofstream htmlFile (filename.c_str(), std::ios::out);
+#endif
 	htmlFile << "<table border=\"1\" width=\"100%\">" << std::endl;
 	htmlFile << "<tr><th>ID String</th><th>English String</th></tr>" << std::endl;
 	for (std::map<std::string, LocalizedText>::const_iterator i = _strings.begin(); i != _strings.end(); ++i)

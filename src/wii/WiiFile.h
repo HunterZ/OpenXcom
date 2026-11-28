@@ -61,7 +61,11 @@ public:
 
 	/// Writes a single character. Returns the stream (mirrors std::ofstream::operator<<(char)).
 	/// No-ops if the file is not open.
-	// WiiFile &operator<<(const char c);
+	WiiFile &operator<<(const char c);
+
+	/// Writes a newline (mirrors std::ofstream::operator<<(std::endl)).
+	/// No-ops if the file is not open.
+	WiiFile &operator<<(std::ostream &(*)(std::ostream &));
 
 	/// Returns the current read position. Returns 0 if the file is not open.
 	std::ios::pos_type tellg() const;
@@ -86,9 +90,14 @@ public:
 	/// Returns the next byte without advancing the position. Returns EOF if the file is not open.
 	int peek();
 
+	/// True if the last read reached end-of-file cleanly (mirrors std::ifstream::eof).
+	/// False if the last read was a partial read (corrupted file).
+	bool eof() const;
+
 private:
 	FILE *_fp = nullptr;
 	bool _failed = false;
+	bool _lastReadPartial = false;
 };
 }
 

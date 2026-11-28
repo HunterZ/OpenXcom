@@ -17,7 +17,12 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "SavedGame.h"
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#include "../wii/WiiPlatform.h"
+#else
 #include <fstream>
+#endif
 #include <sstream>
 #include <iomanip>
 #include <algorithm>
@@ -31,9 +36,6 @@
 #include "../Engine/Exception.h"
 #include "../Engine/Options.h"
 #include "../Engine/CrossPlatform.h"
-#ifdef __wii__
-#include "../wii/WiiPlatform.h"
-#endif
 #include "SavedBattleGame.h"
 #include "SerializationHelper.h"
 #include "GameTime.h"
@@ -571,7 +573,11 @@ void SavedGame::save(const std::string &filename) const
 {
 	std::string savPath = Options::getMasterUserFolder() + filename;
 	std::string tmpPath = savPath + ".tmp";
+#ifdef __wii__
+	WiiFile tmp(tmpPath.c_str(), "wb");
+#else
 	std::ofstream tmp(tmpPath.c_str());
+#endif
 	if (!tmp)
 	{
 		throw Exception("Failed to save " + filename);
@@ -700,7 +706,11 @@ void SavedGame::save(const std::string &filename) const
 
 	// If temp went fine, save for real
 	// If this goes wrong, they will have the temp
+#ifdef __wii__
+	WiiFile sav(savPath.c_str(), "wb");
+#else
 	std::ofstream sav(savPath.c_str());
+#endif
 	if (!sav)
 	{
 		throw Exception("Failed to save " + filename);

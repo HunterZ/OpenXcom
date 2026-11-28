@@ -18,7 +18,11 @@
  */
 #include "RuleGlobe.h"
 #include <SDL_endian.h>
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#else
 #include <fstream>
+#endif
 #include "../Engine/Exception.h"
 #include "Polygon.h"
 #include "Polyline.h"
@@ -167,7 +171,11 @@ std::list<Polyline*> *RuleGlobe::getPolylines()
 void RuleGlobe::loadDat(const std::string &filename)
 {
 	// Load file
+#ifdef __wii__
+	WiiFile mapFile(filename.c_str(), "rb");
+#else
 	std::ifstream mapFile (filename.c_str(), std::ios::in | std::ios::binary);
+#endif
 	if (!mapFile)
 	{
 		throw Exception(filename + " not found");
