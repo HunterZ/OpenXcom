@@ -29,7 +29,13 @@ namespace OpenXcom
  * of a filename followed by its contents.
  * @param path Full path to CAT file.
  */
-CatFile::CatFile(const char *path) : std::ifstream(path, std::ios::in | std::ios::binary), _amount(0), _offset(0), _size(0)
+CatFile::CatFile(const char *path)
+#ifdef __wii__
+	: WiiFile(path, "rb")
+#else
+	: std::ifstream(path, std::ios::in | std::ios::binary)
+#endif
+	, _amount(0), _offset(0), _size(0)
 {
 	// Get amount of files
 	read((char*)&_amount, sizeof(_amount));

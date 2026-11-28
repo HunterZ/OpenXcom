@@ -14,6 +14,9 @@
 #include <SDL.h>
 #include <yaml-cpp/yaml.h>
 #include <fstream>
+#ifdef __wii__
+#include "CrossPlatform.h"
+#endif
 
 #include "Logger.h"
 #include "Surface.h"
@@ -262,7 +265,11 @@ bool OpenGL::set_shader(const char *source_yaml_filename)
 		}
 		try
 		{
+#ifdef __wii__
+			YAML::Node document = YAML::Load(CrossPlatform::readFile(source_yaml_filename));
+#else
 			YAML::Node document = YAML::LoadFile(source_yaml_filename);
+#endif
 
 			bool is_glsl;
 			std::string language = document["language"].as<std::string>();

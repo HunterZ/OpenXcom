@@ -21,6 +21,9 @@
 #include "../Savegame/Soldier.h"
 #include "../Engine/RNG.h"
 #include "../Engine/Language.h"
+#ifdef __wii__
+#include "../Engine/CrossPlatform.h"
+#endif
 
 namespace OpenXcom
 {
@@ -45,7 +48,11 @@ SoldierNamePool::~SoldierNamePool()
  */
 void SoldierNamePool::load(const std::string &filename)
 {
+#ifdef __wii__
+	YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+#else
 	YAML::Node doc = YAML::LoadFile(filename);
+#endif
 
 	for (YAML::const_iterator i = doc["maleFirst"].begin(); i != doc["maleFirst"].end(); ++i)
 	{

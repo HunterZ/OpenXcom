@@ -25,6 +25,9 @@
 #include "Game.h"
 #include "Adlib/fmopl.h"
 #include "Adlib/adlplayer.h"
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#endif
 
 extern FM_OPL* opl[2];
 
@@ -88,7 +91,11 @@ AdlibMusic::~AdlibMusic()
  */
 void AdlibMusic::load(const std::string &filename)
 {
+#ifdef __wii__
+	WiiFile file(filename.c_str(), "rb");
+#else
 	std::ifstream file(filename.c_str(), std::ios::binary);
+#endif
 	if (!file)
 	{
 		throw Exception(filename + " not found");

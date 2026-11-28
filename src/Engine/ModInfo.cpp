@@ -69,7 +69,11 @@ bool findCompatibleEngine(const EngineData (&l)[I], const std::string& v)
 
 void ModInfo::load(const std::string &filename)
 {
+#ifdef __wii__
+	const YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+#else
 	const YAML::Node doc = YAML::LoadFile(filename);
+#endif
 
 	_name     = doc["name"].as<std::string>(_name);
 	_desc     = doc["description"].as<std::string>(_desc);

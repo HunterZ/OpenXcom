@@ -76,6 +76,12 @@ template <> std::string load(char* data) { return data; }
 char *SaveConverter::binaryBuffer(const std::string &filename, std::vector<char> &buffer) const
 {
 	std::string s = _savePath + CrossPlatform::PATH_SEPARATOR + filename;
+#ifdef __wii__
+	if (!CrossPlatform::readBinaryFile(s, buffer))
+	{
+		throw Exception(filename + " not found");
+	}
+#else
 	std::ifstream datFile(s.c_str(), std::ios::in | std::ios::binary);
 	if (!datFile)
 	{
@@ -83,6 +89,7 @@ char *SaveConverter::binaryBuffer(const std::string &filename, std::vector<char>
 	}
 	buffer = std::vector<char>((std::istreambuf_iterator<char>(datFile)), (std::istreambuf_iterator<char>()));
 	datFile.close();
+#endif
 	return &buffer[0];
 }
 
@@ -124,11 +131,18 @@ void SaveConverter::getList(Language *lang, SaveOriginal info[NUM_SAVES])
 		int id = i + 1;
 		std::ostringstream ss;
 		ss << Options::getMasterUserFolder() << "GAME_" << id << CrossPlatform::PATH_SEPARATOR << "SAVEINFO.DAT";
+#ifdef __wii__
+		std::vector<char> buffer;
+		if (CrossPlatform::readBinaryFile(ss.str(), buffer))
+		{
+			char *data = &buffer[0];
+#else
 		std::ifstream datFile(ss.str().c_str(), std::ios::in | std::ios::binary);
 		if (datFile)
 		{
 			std::vector<char> buffer((std::istreambuf_iterator<char>(datFile)), (std::istreambuf_iterator<char>()));
 			char *data = &buffer[0];
+#endif
 
 			std::string name = load<std::string>(data + 0x02);
 			int year = load<Uint16>(data + 0x1C);
@@ -150,7 +164,9 @@ void SaveConverter::getList(Language *lang, SaveOriginal info[NUM_SAVES])
 			save.time = ssTime.str();
 			save.tactical = tactical;
 
+#ifndef __wii__
 			datFile.close();
+#endif
 		}
 		info[i] = save;
 	}

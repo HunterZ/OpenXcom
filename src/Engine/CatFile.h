@@ -17,15 +17,23 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#else
 #include <fstream>
+#endif
 
 namespace OpenXcom
 {
 
 /**
- * Subclass of std::ifstream to handle CAT files
+ * Subclass of std::ifstream (Wii: WiiFile) to handle CAT files
  */
+#ifdef __wii__
+class CatFile : protected WiiFile
+#else
 class CatFile : protected std::ifstream
+#endif
 {
 private:
 	unsigned int _amount, *_offset, *_size;
@@ -37,7 +45,11 @@ public:
 	/// Inherit operator.
 	bool operator !() const
 	{
+#ifdef __wii__
+		return WiiFile::operator!();
+#else
 		return std::ifstream::operator!();
+#endif
 	}
 	/// Get amount of objects.
 	int getAmount() const

@@ -17,7 +17,11 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "Palette.h"
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#else
 #include <fstream>
+#endif
 #include "Exception.h"
 
 namespace OpenXcom
@@ -56,7 +60,11 @@ void Palette::loadDat(const std::string &filename, int ncolors, int offset)
 	memset(_colors, 0, sizeof(SDL_Color) * _count);
 
 	// Load file and put colors in palette
+#ifdef __wii__
+	WiiFile palFile(filename.c_str(), "rb");
+#else
 	std::ifstream palFile (filename.c_str(), std::ios::in | std::ios::binary);
+#endif
 	if (!palFile)
 	{
 		throw Exception(filename + " not found");
@@ -104,7 +112,11 @@ Uint32 Palette::getRGBA(SDL_Color* pal, Uint8 color)
 
 void Palette::savePal(const std::string &file) const
 {
+#ifdef __wii__
+	WiiFile out(file.c_str(), "wb");
+#else
 	std::ofstream out(file.c_str(), std::ios::out | std::ios::binary);
+#endif
 	short count = _count;
 
 	// RIFF header

@@ -261,7 +261,11 @@ std::vector<SaveInfo> SavedGame::getList(Language *lang, bool autoquick)
 SaveInfo SavedGame::getSaveInfo(const std::string &file, Language *lang)
 {
 	std::string fullname = Options::getMasterUserFolder() + file;
+#ifdef __wii__
+	YAML::Node doc = YAML::Load(CrossPlatform::readFile(fullname));
+#else
 	YAML::Node doc = YAML::LoadFile(fullname);
+#endif
 	SaveInfo save;
 
 	save.fileName = file;

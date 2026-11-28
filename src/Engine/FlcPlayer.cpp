@@ -36,6 +36,9 @@
 #include "Surface.h"
 #include "Options.h"
 #include "Game.h"
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#endif
 
 namespace OpenXcom
 {
@@ -120,8 +123,13 @@ bool FlcPlayer::init(const char *filename, void(*frameCallBack)(), Game *game, b
 	_audioData.loadingBuffer = 0;
 	_audioData.playingBuffer = 0;
 
+#ifdef __wii__
+	WiiFile file;
+	file.open(filename, "rb", true);
+#else
 	std::ifstream file;
 	file.open(filename, std::ifstream::in | std::ifstream::binary | std::ifstream::ate);
+#endif
 	if (!file.is_open())
 	{
 		Log(LOG_ERROR) << "Could not open FLI/FLC file: " << filename;

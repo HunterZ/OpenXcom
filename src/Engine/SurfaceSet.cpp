@@ -17,7 +17,11 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "SurfaceSet.h"
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#else
 #include <fstream>
+#endif
 #include <climits>
 #include "Surface.h"
 #include "Exception.h"
@@ -78,7 +82,11 @@ void SurfaceSet::loadPck(const std::string &pck, const std::string &tab)
 	// Load TAB and get image offsets
 	if (!tab.empty())
 	{
+#ifdef __wii__
+		WiiFile offsetFile(tab.c_str(), "rb");
+#else
 		std::ifstream offsetFile(tab.c_str(), std::ios::in | std::ios::binary);
+#endif
 		if (!offsetFile)
 		{
 			throw Exception(tab + " not found");
@@ -113,7 +121,11 @@ void SurfaceSet::loadPck(const std::string &pck, const std::string &tab)
 	}
 
 	// Load PCK and put pixels in surfaces
+#ifdef __wii__
+	WiiFile imgFile(pck.c_str(), "rb");
+#else
 	std::ifstream imgFile (pck.c_str(), std::ios::in | std::ios::binary);
+#endif
 	if (!imgFile)
 	{
 		throw Exception(pck + " not found");
@@ -173,7 +185,11 @@ void SurfaceSet::loadDat(const std::string &filename)
 	int nframes = 0;
 
 	// Load file and put pixels in surface
+#ifdef __wii__
+	WiiFile imgFile(filename.c_str(), "rb");
+#else
 	std::ifstream imgFile (filename.c_str(), std::ios::in | std::ios::binary);
+#endif
 	if (!imgFile)
 	{
 		throw Exception(filename + " not found");

@@ -1038,7 +1038,11 @@ void Mod::loadMod(const std::vector<std::string> &rulesetFiles)
  */
 void Mod::loadResourceConfigFile(const std::string &filename)
 {
+#ifdef __wii__
+	YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+#else
 	YAML::Node doc = YAML::LoadFile(filename);
+#endif
 
 	for (YAML::const_iterator i = doc["soundDefs"].begin(); i != doc["soundDefs"].end(); ++i)
 	{
@@ -1144,7 +1148,11 @@ void Mod::loadConstants(const YAML::Node &node)
  */
 void Mod::loadFile(const std::string &filename)
 {
+#ifdef __wii__
+	YAML::Node doc = YAML::Load(CrossPlatform::readFile(filename));
+#else
 	YAML::Node doc = YAML::LoadFile(filename);
+#endif
 
 	for (YAML::const_iterator i = doc["countries"].begin(); i != doc["countries"].end(); ++i)
 	{
@@ -3352,7 +3360,11 @@ void Mod::loadBattlescapeResources()
 void Mod::loadExtraResources()
 {
 	// Load fonts
+#ifdef __wii__
+	YAML::Node doc = YAML::Load(CrossPlatform::readFile(FileMap::getFilePath("Language/" + _fontName)));
+#else
 	YAML::Node doc = YAML::LoadFile(FileMap::getFilePath("Language/" + _fontName));
+#endif
 	Log(LOG_INFO) << "Loading fonts... " << _fontName;
 	for (YAML::const_iterator i = doc["fonts"].begin(); i != doc["fonts"].end(); ++i)
 	{

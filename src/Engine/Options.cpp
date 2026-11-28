@@ -26,7 +26,11 @@
 #include <iostream>
 #include <map>
 #include <sstream>
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#else
 #include <fstream>
+#endif
 #include <algorithm>
 #include <yaml-cpp/yaml.h>
 #include "Exception.h"
@@ -912,7 +916,11 @@ void userSplitMasters()
 			for (std::vector<std::string>::iterator j = saves.begin(); j != saves.end();)
 			{
 				std::string srcFile = _userFolder + (*j);
+	#ifdef __wii__
+				YAML::Node doc = YAML::Load(CrossPlatform::readFile(srcFile));
+	#else
 				YAML::Node doc = YAML::LoadFile(srcFile);
+	#endif
 				std::vector<std::string> srcMods = doc["mods"].as<std::vector< std::string> >(std::vector<std::string>());
 				if (std::find(srcMods.begin(), srcMods.end(), (*i)) != srcMods.end())
 				{
@@ -972,7 +980,11 @@ bool load(const std::string &filename)
 	std::string s = _configFolder + filename + ".cfg";
 	try
 	{
+#ifdef __wii__
+		YAML::Node doc = YAML::Load(CrossPlatform::readFile(s));
+#else
 		YAML::Node doc = YAML::LoadFile(s);
+#endif
 		// Ignore old options files
 		if (doc["options"]["NewBattleMission"])
 		{
@@ -1064,7 +1076,11 @@ bool save(bool reset, const std::string &filename)
 	{
 		try
 		{
+#ifdef __wii__
+			YAML::Node doc = YAML::Load(CrossPlatform::readFile(s));
+#else
 			YAML::Node doc = YAML::LoadFile(s);
+#endif
 			if (doc["options"])
 			{
 				old = doc["options"];
@@ -1077,7 +1093,11 @@ bool save(bool reset, const std::string &filename)
 	}
 
 	// Save new values
+	#ifdef __wii__
+	WiiFile sav(s.c_str(), "wb");
+	#else
 	std::ofstream sav(s.c_str());
+	#endif
 	if (!sav)
 	{
 		Log(LOG_WARNING) << "Failed to save " << filename << ".cfg";
@@ -1102,7 +1122,11 @@ bool save(bool reset, const std::string &filename)
 
 		YAML::Emitter out;
 		writeNode(doc, out);
+		#ifdef __wii__
+		sav << out.c_str() << '\n';
+		#else
 		sav << out.c_str() << std::endl;
+		#endif
 	}
 	catch (YAML::Exception &e)
 	{

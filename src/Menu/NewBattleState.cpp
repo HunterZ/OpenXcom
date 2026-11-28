@@ -267,7 +267,11 @@ void NewBattleState::load(const std::string &filename)
 	{
 		try
 		{
+#ifdef __wii__
+			YAML::Node doc = YAML::Load(CrossPlatform::readFile(s));
+#else
 			YAML::Node doc = YAML::LoadFile(s);
+#endif
 			_cbxMission->setSelected(std::min(doc["mission"].as<size_t>(0), _missionTypes.size() - 1));
 			cbxMissionChange(0);
 			_cbxCraft->setSelected(std::min(doc["craft"].as<size_t>(0), _crafts.size() - 1));

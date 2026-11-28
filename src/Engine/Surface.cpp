@@ -19,7 +19,12 @@
 #include "Surface.h"
 #include "ShaderDraw.h"
 #include <vector>
+#ifdef __wii__
+#include "../wii/WiiFile.h"
+#include "CrossPlatform.h"
+#else
 #include <fstream>
+#endif
 #include <algorithm>
 #include <SDL_gfxPrimitives.h>
 #include <SDL_image.h>
@@ -272,6 +277,14 @@ void Surface::loadRaw(const std::vector<char> &bytes)
  */
 void Surface::loadScr(const std::string &filename)
 {
+#ifdef __wii__
+	std::vector<char> buffer;
+	if (!CrossPlatform::readBinaryFile(filename, buffer))
+	{
+		throw Exception(filename + " not found");
+	}
+	loadRaw(buffer);
+#else
 	// Load file and put pixels in surface
 	std::ifstream imgFile(filename.c_str(), std::ios::binary);
 	if (!imgFile)
@@ -281,6 +294,7 @@ void Surface::loadScr(const std::string &filename)
 
 	std::vector<char> buffer((std::istreambuf_iterator<char>(imgFile)), (std::istreambuf_iterator<char>()));
 	loadRaw(buffer);
+#endif
 }
 
 /**
@@ -366,7 +380,11 @@ void Surface::loadImage(const std::string &filename)
 void Surface::loadSpk(const std::string &filename)
 {
 	// Load file and put pixels in surface
-	std::ifstream imgFile (filename.c_str(), std::ios::in | std::ios::binary);
+#ifdef __wii__
+	WiiFile imgFile(filename.c_str(), "rb");
+#else
+	std::ifstream imgFile(filename.c_str(), std::ios::in | std::ios::binary);
+#endif
 	if (!imgFile)
 	{
 		throw Exception(filename + " not found");
@@ -422,7 +440,11 @@ void Surface::loadSpk(const std::string &filename)
 void Surface::loadBdy(const std::string &filename)
 {
 	// Load file and put pixels in surface
-	std::ifstream imgFile (filename.c_str(), std::ios::in | std::ios::binary);
+#ifdef __wii__
+	WiiFile imgFile(filename.c_str(), "rb");
+#else
+	std::ifstream imgFile(filename.c_str(), std::ios::in | std::ios::binary);
+#endif
 	if (!imgFile)
 	{
 		throw Exception(filename + " not found");
