@@ -24,15 +24,23 @@
 #include <stdint.h>
 #include <cmath>
 #include <memory.h>
+#ifdef __wii__
+#include <SDL_endian.h>
+#endif
 #include "fmopl.h"
 
 /* Reading a 2-byte value from an unaligned address requires byte-copies on some
  * systems, which the system-memcpy takes care of for us */
 static inline unsigned short peek_u16(const unsigned char *ptr)
 {
+#ifdef __wii__
+	// original logic is incorrect for big endian targets
+	return SDL_SwapLE16(*(Uint16*)ptr);
+#else
 	unsigned short value;
 	memcpy(&value, ptr, sizeof(value));
 	return value;
+#endif
 }
 
 const int16_t adl_gv_freq_table[] = { // 9 * 12 -- notes frequency
