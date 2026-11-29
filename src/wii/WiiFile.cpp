@@ -4,7 +4,7 @@
 namespace
 {
 // std::ios_base::seekdir values are not guaranteed equivalent to SEEK_*, so use
-//  a constexpr converter
+//  a converter
 constexpr int SeekdirToInt(const std::ios_base::seekdir way)
 {
 	return
@@ -25,13 +25,21 @@ WiiFile::WiiFile(const std::string &path, const char *mode)
 	if (!_fp) _failed = true;
 }
 
-WiiFile &WiiFile::open(const std::string &path, const char *mode, const bool atEnd)
+WiiFile &WiiFile::open(
+	const std::string &path, const char *mode, const bool atEnd)
 {
 	close();
 	_failed = false;
 	_fp = fopen(path.c_str(), mode);
-	if (!_fp) _failed = true;
-	else if (atEnd) fseek(_fp, 0, SEEK_END);
+	if (!_fp)
+	{
+		_failed = true;
+		return *this;
+	}
+	if (atEnd)
+	{
+		fseek(_fp, 0, SEEK_END);
+	}
 	return *this;
 }
 
@@ -42,93 +50,90 @@ WiiFile::~WiiFile()
 
 bool WiiFile::operator!() const
 {
-	return _fp == nullptr || _failed;
+	return _failed;
 }
 
 WiiFile::operator bool() const
 {
-	return _fp != nullptr && !_failed;
+	return !_failed;
 }
 
 bool WiiFile::is_open() const
 {
-	return _fp != nullptr && !_failed;
+	return _fp && !_failed;
 }
 
 void WiiFile::close()
 {
-	if (_fp)
-	{
-		fclose(_fp);
-		_fp = nullptr;
-	}
+	if (!_fp) return;
+	if (fclose(_fp) != 0)	_failed = true;
+	_fp = nullptr;
 }
 
 WiiFile &WiiFile::read(void *buf, const size_t count)
 {
-	if (!_fp) { _failed = true; return *this; }
-	const size_t got = fread(buf, 1, count, _fp);
-	if (got != count)
+	if (!is_open())
 	{
 		_failed = true;
-		_lastReadPartial = (got > 0);
+		return *this;
+	}
+	const size_t got = fread(buf, 1, count, _fp);
+	if (got == count)
+	{
+		_lastReadPartial = false;
 	}
 	else
 	{
-		_lastReadPartial = false;
+		_failed = true;
+		_lastReadPartial = (got > 0);
 	}
 	return *this;
 }
 
 WiiFile &WiiFile::write(const void *buf, const size_t count)
 {
-	if (!_fp) { _failed = true; return *this; }
-	if (fwrite(buf, 1, count, _fp) != count)
-		_failed = true;
+	if (!is_open() || fwrite(buf, 1, count, _fp) != count) _failed = true;
 	return *this;
 }
 
 WiiFile &WiiFile::operator<<(const std::string &s)
 {
-	if (!_fp) { _failed = true; return *this; }
-	if (fwrite(s.c_str(), 1, s.size(), _fp) != s.size())
+	if (!is_open() || fwrite(s.c_str(), 1, s.size(), _fp) != s.size())
+	{
 		_failed = true;
+	}
 	return *this;
 }
 
 WiiFile &WiiFile::operator<<(const char c)
 {
-	if (!_fp) { _failed = true; return *this; }
-	if (fwrite(&c, 1, 1, _fp) != 1)
-		_failed = true;
+	if (!is_open() || fwrite(&c, 1, 1, _fp) != 1) _failed = true;
 	return *this;
 }
 
 WiiFile &WiiFile::operator<<(std::ostream &(*)(std::ostream &))
 {
-	if (!_fp) { _failed = true; return *this; }
-	const char nl = '\n';
-	if (fwrite(&nl, 1, 1, _fp) != 1)
+	static constexpr char nl{'\n'};
+	if (is_open() && fwrite(&nl, 1, 1, _fp) == 1)
+	{
+		fflush(_fp);
+	}
+	else
+	{
 		_failed = true;
-	fflush(_fp);
+	}
 	return *this;
 }
 
 std::ios::pos_type WiiFile::tellg() const
 {
-	if (!_fp) return 0;
-	return ftell(_fp);
+	return is_open() ? ftell(_fp) : 0;
 }
 
-std::ios::pos_type WiiFile::tellp() const
+void WiiFile::seekg(
+	const std::ios::off_type offset, const std::ios_base::seekdir way)
 {
-	if (!_fp) return 0;
-	return ftell(_fp);
-}
-
-void WiiFile::seekg(const std::ios::off_type offset, const std::ios_base::seekdir way)
-{
-	if (_fp) fseek(_fp, offset, SeekdirToInt(way));
+	if (is_open()) fseek(_fp, offset, SeekdirToInt(way));
 }
 
 void WiiFile::seekg(const std::ios::pos_type position)
@@ -136,19 +141,9 @@ void WiiFile::seekg(const std::ios::pos_type position)
 	seekg(position, std::ios_base::beg);
 }
 
-void WiiFile::seekp(const std::ios::off_type offset, const std::ios_base::seekdir way)
-{
-	if (_fp) fseek(_fp, offset, SeekdirToInt(way));
-}
-
-void WiiFile::seekp(const std::ios::pos_type position)
-{
-	seekp(position, std::ios_base::beg);
-}
-
 int WiiFile::peek()
 {
-	if (!_fp) return EOF;
+	if (!is_open()) return EOF;
 	int c = fgetc(_fp);
 	if (c != EOF)
 		fseek(_fp, -1, SEEK_CUR);
@@ -157,8 +152,7 @@ int WiiFile::peek()
 
 bool WiiFile::eof() const
 {
-	if (!_fp) return true;
-	return !_lastReadPartial;
+	return is_open() ? !_lastReadPartial : true;
 }
 }
 #endif

@@ -26,8 +26,9 @@ public:
 	explicit WiiFile(const std::string &path, const char *mode = "rb");
 
 	/// Opens a file (mirrors std::ifstream::open).
-	/// If atEnd is true, positions the read pointer at the end (mirrors std::ifstream::ate).
-	WiiFile &open(const std::string &path, const char *mode = "rb", const bool atEnd = false);
+	/// If atEnd is true, positions the read pointer at the end.
+	WiiFile &open(
+		const std::string &path, const char *mode = "rb", const bool atEnd = false);
 
 	/// Closes the file.
 	~WiiFile();
@@ -38,57 +39,75 @@ public:
 	/// True if the file is open and has not failed.
 	operator bool() const;
 
-	/// True if the file is open and has not failed (mirrors std::ifstream::is_open).
+	/// True if the file is open and has not failed.
 	bool is_open() const;
 
 	/// Closes the file.
 	void close();
 
-	/// Reads up to count bytes into buf. Returns the stream (mirrors std::ifstream::read).
+	/// Reads up to count bytes into buf.
+	/// Returns the stream.
 	/// No-ops if the file is not open.
 	WiiFile &read(void *buf, const size_t count);
 
-	/// Writes count bytes from buf. Returns the stream (mirrors std::ofstream::write).
+	/// Writes count bytes from buf.
 	/// No-ops if the file is not open.
+	/// Returns the stream.
 	WiiFile &write(const void *buf, const size_t count);
 
-	/// Writes a string. Returns the stream (mirrors std::ofstream::operator<<).
+	/// Writes a string.
 	/// No-ops if the file is not open.
+	/// Returns the stream.
 	WiiFile &operator<<(const std::string &s);
 
-	/// Writes a single character. Returns the stream (mirrors std::ofstream::operator<<(char)).
+	/// Writes a single character.
 	/// No-ops if the file is not open.
+	/// Returns the stream.
 	WiiFile &operator<<(const char c);
 
-	/// Writes a newline (mirrors std::ofstream::operator<<(std::endl)).
+	/// Writes a newline.
+	/// Signature matches only std::endl parameter.
 	/// No-ops if the file is not open.
 	WiiFile &operator<<(std::ostream &(*)(std::ostream &));
 
-	/// Returns the current read position. Returns 0 if the file is not open.
+	/// Returns the current read position, or 0 if the file is not open.
 	std::ios::pos_type tellg() const;
 
-	/// Returns the current write position. Returns 0 if the file is not open.
-	std::ios::pos_type tellp() const;
+	/// Returns the current write position, or 0 if the file is not open.
+	std::ios::pos_type tellp() const
+	{
+		return tellg();
+	}
 
-	/// Seeks the read position. No-ops if the file is not open.
+	/// Seeks the read position.
+	/// No-ops if the file is not open.
 	void seekg(const std::ios::off_type offset, const std::ios_base::seekdir way);
 
 	/// Seeks the read position relative to file start.
 	/// No-ops if the file is not open.
 	void seekg(const std::ios::pos_type position);
 
-	/// Seeks the write position. No-ops if the file is not open.
-	void seekp(const std::ios::off_type offset, const std::ios_base::seekdir way);
-
-	/// Seeks the read position relative to file start.
+	/// Seeks the write position.
 	/// No-ops if the file is not open.
-	void seekp(const std::ios::pos_type position);
+	void seekp(
+		const std::ios::off_type offset, const std::ios_base::seekdir way)
+	{
+		seekg(offset, way);
+	}
 
-	/// Returns the next byte without advancing the position. Returns EOF if the file is not open.
+	/// Seeks the write position relative to file start.
+	/// No-ops if the file is not open.
+	void seekp(const std::ios::pos_type position)
+	{
+		seekg(position);
+	}
+
+	/// Returns the next byte without advancing the position, or EOF if the file
+	///  is not open.
 	int peek();
 
-	/// True if the last read reached end-of-file cleanly (mirrors std::ifstream::eof).
-	/// False if the last read was a partial read (corrupted file).
+	/// Returns True if the last read reached end-of-file cleanly, or False if the
+	///  last read was a partial read (corrupted file).
 	bool eof() const;
 
 private:
