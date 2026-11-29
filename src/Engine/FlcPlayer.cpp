@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <cassert>
 #include <string.h>
+#include <SDL_endian.h>
 #include <SDL_mixer.h>
 #ifdef __wii__
 #include "../wii/WiiFile.h"
@@ -152,7 +153,8 @@ bool FlcPlayer::init(const char *filename, void(*frameCallBack)(), Game *game, b
 	readFileHeader();
 
 	// If it's a FLC or FLI file, it's ok
-	if (_headerType == SDL_SwapLE16(FLI_TYPE) || (_headerType == SDL_SwapLE16(FLC_TYPE)))
+	// _headerType is already in native byte order (readU16 applied SDL_SwapLE16)
+	if (_headerType == FLI_TYPE || _headerType == FLC_TYPE)
 	{
 		_screenWidth = _headerWidth;
 		_screenHeight = _headerHeight;
@@ -952,40 +954,20 @@ void FlcPlayer::waitForNextFrame(Uint32 delay)
 	oldTick = SDL_GetTicks();
 }
 
-#if SDL_BYTEORDER == SDL_BIG_ENDIAN
 inline void FlcPlayer::readU16(Uint16 &dst, const Uint8 * const src)
 {
-	dst = (src[0] << 8) | src[1];
+	dst = SDL_SwapLE16(*(Uint16*)src);
 }
 inline void FlcPlayer::readU32(Uint32 &dst, const Uint8 * const src)
 {
-	dst = (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3];
+	dst = SDL_SwapLE32(*(Uint32*)src);
 }
 inline void FlcPlayer::readS16(Sint16 &dst, const Sint8 * const src)
 {
-	dst = (src[0] << 8) | src[1];
+	dst = SDL_SwapLE16(*(Sint16*)src);
 }
 inline void FlcPlayer::readS32(Sint32 &dst, const Sint8 * const src)
 {
-	dst = (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3];
+	dst = SDL_SwapLE32(*(Sint32*)src);
 }
-#else
-inline void FlcPlayer::readU16(Uint16 &dst, const Uint8 * const src)
-{
-	dst = (src[1] << 8) | src[0];
-}
-inline void FlcPlayer::readU32(Uint32 &dst, const Uint8 * const src)
-{
-	dst = (src[3] << 24) | (src[2] << 16) | (src[1] << 8) | src[0];
-}
-inline void FlcPlayer::readS16(Sint16 &dst, const Sint8 * const src)
-{
-	dst = (src[1] << 8) | src[0];
-}
-inline void FlcPlayer::readS32(Sint32 &dst, const Sint8 * const src)
-{
-	dst = (src[3] << 24) | (src[2] << 16) | (src[1] << 8) | src[0];
-}
-#endif
-
 }

@@ -474,10 +474,11 @@ endif ()
 if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
   set ( data_install_dir apps/openxcom )
   set ( wii_src
-    wii/WiiFile.h
+    wii/gthread_stub.c
     wii/WiiFile.cpp
-    wii/WiiPlatform.h
+    wii/WiiFile.h
     wii/WiiPlatform.cpp
+    wii/WiiPlatform.h
   )
   set ( openxcom_src ${openxcom_src} ${wii_src} )
 endif ()
@@ -536,8 +537,6 @@ if (CMAKE_SYSTEM_NAME STREQUAL "NintendoWii")
     -logg
     -lmad
   )
-  # Stub for __gthread_active_p (glibc-specific, not available on bare-metal)
-  target_sources ( openxcom PRIVATE ${CMAKE_SOURCE_DIR}/src/wii/gthread_stub.c )
 endif()
 
 # Pack libraries into bundle and link executable appropriately

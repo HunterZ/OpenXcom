@@ -63,11 +63,25 @@ void Sound::load(const std::string &filename)
 void Sound::load(const void *data, unsigned int size)
 {
 	SDL_RWops *rw = SDL_RWFromConstMem(data, size);
+#ifdef __wii__
+	// freesrc=0: SDL_mixer must NOT free the RWops, because it may do
+	// so from an LWP background thread context. Freeing across thread
+	// boundaries with mismatched allocator state corrupts the heap.
+	// We free it manually on the main thread after loading.
+	_sound = Mix_LoadWAV_RW(rw, 0);
+	if (_sound == 0)
+	{
+		SDL_FreeRW(rw);
+		throw Exception(Mix_GetError());
+	}
+	SDL_FreeRW(rw);
+#else
 	_sound = Mix_LoadWAV_RW(rw, 1);
 	if (_sound == 0)
 	{
 		throw Exception(Mix_GetError());
 	}
+#endif
 }
 
 /**

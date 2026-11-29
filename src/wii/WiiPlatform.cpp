@@ -10,7 +10,11 @@ static std::string _exePath;
 
 void setExePath(const std::string &path)
 {
-	_exePath = path;
+	// Strip the filename so only the directory is stored.
+	// argv[0] is the full path to the executable (e.g. "/dev/hdd/apps/openxcom/boot.dol"),
+	// but getExeFolder() and getHome() expect just the directory.
+	const auto pos{path.find_last_of('/')};
+	_exePath = std::string::npos == pos ? "./" : path.substr(0, pos + 1);
 }
 
 const std::string &getExePath()

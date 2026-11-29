@@ -458,9 +458,21 @@ void VideoState::init()
 			audioSequence = new AudioSequence(_game->getMod(), flcPlayer);
 		}
 
+#ifdef __wii__
+		if (!flcPlayer->init(videoFileName.c_str(),
+			 _useUfoAudioSequence ? &audioHandler : NULL,
+			 _game, useInternalAudio, dx, dy))
+		{
+			Log(LOG_ERROR) << "FlcPlayer::init failed for: " << videoFileName
+				<< " (useInternalAudio=" << useInternalAudio
+				<< ", dx=" << dx << ", dy=" << dy << ")";
+			continue;
+		}
+#else
 		flcPlayer->init(videoFileName.c_str(),
 			 _useUfoAudioSequence ? &audioHandler : NULL,
 			 _game, useInternalAudio, dx, dy);
+#endif
 		flcPlayer->play(_useUfoAudioSequence);
 		if (_useUfoAudioSequence)
 		{
