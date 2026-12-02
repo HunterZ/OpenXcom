@@ -474,12 +474,15 @@ endif ()
 if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
   set ( data_install_dir apps/openxcom )
   set ( wii_src
-    wii/gthread_stub.c
+    # wii/gthread_stub.c
     wii/WiiFile.cpp
     wii/WiiFile.h
     wii/WiiPlatform.cpp
     wii/WiiPlatform.h
   )
+  if ( NO_MALLOC_MEM2 )
+    set ( wii_src ${wii_src} wii/malloc_mem2_override.c )
+  endif ()
   set ( openxcom_src ${openxcom_src} ${wii_src} )
 endif ()
 

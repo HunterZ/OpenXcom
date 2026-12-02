@@ -15,16 +15,6 @@
       }
     },
     {
-      "name": "wii-debug",
-      "displayName": "Wii: Debug",
-      "description": "Debug build with symbols for Dolphin troubleshooting",
-      "inherits": "wii-base",
-      "binaryDir": "${sourceDir}/build/debug",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
-    },
-    {
       "name": "wii-relwithdebinfo",
       "displayName": "Wii: RelWithDebInfo",
       "description": "Optimized build with debug symbols for emulator troubleshooting",
@@ -46,12 +36,6 @@
     }
   ],
   "buildPresets": [
-    {
-      "name": "wii-debug",
-      "displayName": "Wii: Debug",
-      "description": "Build the Wii debug target",
-      "configurePreset": "wii-debug"
-    },
     {
       "name": "wii-relwithdebinfo",
       "displayName": "Wii: RelWithDebInfo",

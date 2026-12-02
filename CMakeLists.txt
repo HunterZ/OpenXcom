@@ -22,6 +22,10 @@ option ( FORCE_INSTALL_DATA_TO_BIN "Force installation of data to binary directo
 set ( DATADIR "" CACHE STRING "Where to search for datafiles" )
 set ( OPENXCOM_VERSION_STRING "" CACHE STRING "Version string (after x.x)" )
 
+if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
+  option ( NO_MALLOC_MEM2 "Confine Wii heap to MEM1 only (diagnostic: avoid MEM1→MEM2 transition)" OFF )
+endif ()
+
 if ( CHECK_CCACHE )
   find_program( CCACHE_PROGRAM ccache )
   if( NOT CCACHE_PROGRAM )
@@ -64,7 +68,27 @@ if ( IS_DIRECTORY ${DEPS_DIR}/include )
    add_definitions( -DYAML_CPP_DLL )
 else ( )
   find_package ( SDL2 COMPONENTS mixer gfx image)
-  find_package ( Yaml_cpp 0.5.3)
+  if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
+    # pull down yaml-cpp since devkitpro's package is broken
+    include ( FetchContent )
+    set ( YAML_CPP_BUILD_TESTS   OFF CACHE BOOL "" FORCE )
+    set ( YAML_CPP_BUILD_TOOLS   OFF CACHE BOOL "" FORCE )
+    set ( YAML_CPP_BUILD_CONTRIB OFF CACHE BOOL "" FORCE )
+    set ( YAML_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE )
+    FetchContent_Declare (
+      yaml-cpp
+      GIT_REPOSITORY https://github.com/jbeder/yaml-cpp
+      GIT_TAG        yaml-cpp-0.9.0
+    )
+    FetchContent_MakeAvailable ( yaml-cpp )
+    set ( YAMLCPP_INCLUDE_DIR
+      "${yaml-cpp_SOURCE_DIR}/include" CACHE PATH "" FORCE )
+    set ( YAMLCPP_LIBRARY yaml-cpp CACHE STRING "" FORCE )
+    set ( YAMLCPP_LIBRARY_DIRS "${YAML_CPP_BINARY_DIR}")
+    set ( YAMLCPP_FOUND ON )
+  else ()
+    find_package ( Yaml_cpp 0.5.3)
+  endif ()
   set ( YAMLCPP_LIBRARY_DEBUG ${YAMLCPP_LIBRARY} )
 
   if ( NOT SDL_FOUND )

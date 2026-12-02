@@ -67,6 +67,8 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include "../wii/WiiPlatform.h"
+#include <ogc/system.h>
+#include <ogc/lwp_watchdog.h>
 #define MAXPATHLEN PATH_MAX
 #else
 #include <iostream>
@@ -1216,7 +1218,12 @@ void stackTrace(void *ctx)
 std::string now()
 {
 	const int MAX_LEN = 25, MAX_RESULT = 80;
+#ifdef __wii__
+	static std::string result;
+	result.reserve(MAX_RESULT);
+#else
 	char result[MAX_RESULT] = { 0 };
+#endif
 #ifdef _WIN32
 	char date[MAX_LEN], time[MAX_LEN];
 	if (GetDateFormatA(LOCALE_INVARIANT, 0, 0, "dd'-'MM'-'yyyy", date, MAX_LEN) == 0)
@@ -1224,6 +1231,19 @@ std::string now()
 	if (GetTimeFormatA(LOCALE_INVARIANT, TIME_FORCE24HOURFORMAT, 0, "HH'-'mm'-'ss", time, MAX_LEN) == 0)
 		return "00-00-00";
 	sprintf(result, "%s_%s", date, time);
+#elif defined(__wii__)
+	static u64 ticks, total_secs, day, hour, minute, second;
+	ticks = SYS_Time();
+	total_secs = ticks_to_secs(ticks);
+	day = total_secs / 86400;
+	hour = (total_secs / 3600) % 24;
+	minute = (total_secs / 60) % 60;
+	second = total_secs % 60;
+	result.clear();
+	result += std::to_string(day);    result += "d";
+	result += std::to_string(hour);   result += ":";
+	result += std::to_string(minute); result += ":";
+	result += std::to_string(second);
 #else
 	char buffer[MAX_LEN];
 	time_t rawtime;

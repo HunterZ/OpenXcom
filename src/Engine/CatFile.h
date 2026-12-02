@@ -19,6 +19,7 @@
  */
 #ifdef __wii__
 #include "../wii/WiiFile.h"
+#include <string>
 #else
 #include <fstream>
 #endif
@@ -37,6 +38,9 @@ class CatFile : protected std::ifstream
 {
 private:
 	unsigned int _amount, *_offset, *_size;
+#ifdef __wii__
+	std::string _path;
+#endif
 public:
 	/// Creates a CAT file stream.
 	CatFile(const char *path);

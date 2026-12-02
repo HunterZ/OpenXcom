@@ -18,6 +18,9 @@ namespace WiiPlatform
 
 	/// Reads a binary file into a vector (Wii: avoids iostream locale issues).
 	bool readBinaryFile(const std::string &path, std::vector<char> &data);
+
+	/// Logs current heap memory state (arena, allocated, free) with a context label.
+	void logMemory(const std::string &context);
 }
 }
 #endif

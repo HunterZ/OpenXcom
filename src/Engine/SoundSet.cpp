@@ -22,6 +22,9 @@
 #include "Exception.h"
 #include <sstream>
 #include <climits>
+#ifdef __wii__
+#include "Logger.h"
+#endif
 
 namespace OpenXcom
 {
@@ -86,6 +89,13 @@ void SoundSet::loadCat(const std::string &filename, bool wav)
 	{
 		// Read WAV chunk
 		unsigned char *sound = (unsigned char*) sndFile.load(i);
+#ifdef __wii__
+		if (!sound)
+		{
+			Log(LOG_WARNING) << "SoundSet::loadCat(" << filename << ") load(i=" << i << ") returned NULL — skipping entry";
+			continue;
+		}
+#endif
 		unsigned int size = sndFile.getObjectSize(i);
 
 		// If there's no WAV header (44 bytes), add it

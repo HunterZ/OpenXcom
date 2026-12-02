@@ -40,6 +40,9 @@
 #include "FileMap.h"
 #include "Unicode.h"
 #include "../Menu/TestState.h"
+#ifdef __wii__
+#include "../wii/WiiPlatform.h"
+#endif
 
 namespace OpenXcom
 {
@@ -77,7 +80,7 @@ Game::Game(const std::string &title) : _screen(0), _cursor(0), _lang(0), _save(0
 
 	// trap the mouse inside the window
 	SDL_WM_GrabInput(Options::captureMouse);
-	
+
 	// Set the window icon
 	CrossPlatform::setWindowIcon(IDI_ICON1, FileMap::getFilePath("openxcom.png"));
 
@@ -93,7 +96,7 @@ Game::Game(const std::string &title) : _screen(0), _cursor(0), _lang(0), _save(0
 
 	// Create cursor
 	_cursor = new Cursor(9, 13);
-	
+
 	// Create invisible hardware cursor to workaround bug with absolute positioning pointing devices
 	SDL_ShowCursor(SDL_ENABLE);
 	Uint8 cursor = 0;
@@ -287,7 +290,7 @@ void Game::run()
 				break;
 			}
 		}
-		
+
 		// Process rendering
 		if (runningState != PAUSED)
 		{
@@ -332,7 +335,7 @@ void Game::run()
 		// Save on CPU
 		switch (runningState)
 		{
-			case RUNNING: 
+			case RUNNING:
 				SDL_Delay(1); //Save CPU from going 100%
 				break;
 			case SLOWED: case PAUSED:
@@ -656,6 +659,30 @@ void Game::initAudio()
 	int minChunk = Options::audioSampleRate / 11025 * 512;
 	Options::audioChunkSize = std::max(minChunk, Options::audioChunkSize);
 
+#ifdef __wii__
+	// Must call Mix_SetSoundFonts BEFORE Mix_OpenAudio.
+	// Mix_OpenAudio reads soundfont_paths during its initialization to set up
+	// the MIDI/FluidSynth backend. If soundfont_paths is NULL (because
+	// Mix_SetSoundFonts hasn't been called yet), the MIDI backend initializes
+	// without a soundfont. Calling Mix_SetSoundFonts after Mix_OpenAudio
+	// changes the paths but the backend is already initialized in a broken state.
+	const auto sf2Path(WiiPlatform::getExePath() + "midi.sf2");
+	if (CrossPlatform::fileExists(sf2Path))
+	{
+		if (Mix_SetSoundFonts(sf2Path.c_str()))
+		{
+			Log(LOG_INFO) << "MIDI soundfont configured: " << sf2Path;
+		}
+		else
+		{
+			Log(LOG_ERROR) << "Failed to set MIDI soundfont: " << Mix_GetError();
+		}
+	}
+	else
+	{
+		Log(LOG_INFO) << "MIDI soundfont not found: " << sf2Path;
+	}
+#endif
 	if (Mix_OpenAudio(Options::audioSampleRate, format, MIX_DEFAULT_CHANNELS, Options::audioChunkSize) != 0)
 	{
 		Log(LOG_ERROR) << Mix_GetError();

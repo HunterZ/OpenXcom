@@ -180,6 +180,16 @@ FM_OPL* opl[2] = {0, 0};
 #define NEWBLOCK_LIMIT  32
 #define FREQ_OFFSET 128.0//128.0//96.0
 
+#ifdef __wii__
+// pow(2, N) for integer N is exact in IEEE 754; use a lookup table
+// to avoid the expensive software pow() implementation on newlib.
+static constexpr double pow2_table[21] = {
+    1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 128.0, 256.0, 512.0,
+    1024.0, 2048.0, 4096.0, 8192.0, 16384.0, 32768.0, 65536.0,
+    131072.0, 262144.0, 524288.0, 1048576.0
+};
+#endif
+
 
 void Transpose(int reg, int val, int*val2, int *reg3, int*val3)
 {
@@ -203,7 +213,11 @@ void Transpose(int reg, int val, int*val2, int *reg3, int*val3)
 		UINT8  iBlock = (iFMReg[0xB0 + iChannel] >> 2) & 0x07;
 		UINT16 iFNum = ((iFMReg[0xB0 + iChannel] & 0x03) << 8) | iFMReg[0xA0 + iChannel];
 		//double dbOriginalFreq = 50000.0 * (double)iFNum * pow(2, iBlock - 20);
+#ifdef __wii__
+		double dbOriginalFreq = 49716.0 * (double)iFNum / pow2_table[20 - iBlock];
+#else
 		double dbOriginalFreq = 49716.0 * (double)iFNum / pow((double)2, (20 - iBlock));
+#endif
 
 		UINT8  iNewBlock = iBlock;
 		UINT16 iNewFNum;
@@ -211,7 +225,11 @@ void Transpose(int reg, int val, int*val2, int *reg3, int*val3)
 		// Adjust the frequency and calculate the new FNum
 		//double dbNewFNum = (dbOriginalFreq+(dbOriginalFreq/FREQ_OFFSET)) / (50000.0 * pow(2, iNewBlock - 20));
 		//#define calcFNum() ((dbOriginalFreq+(dbOriginalFreq/FREQ_OFFSET)) / (50000.0 * pow(2, iNewBlock - 20)))
+#ifdef __wii__
+		#define calcFNum() ((dbOriginalFreq+(dbOriginalFreq/FREQ_OFFSET)) / (49716.0 / pow2_table[20 - iNewBlock]))
+#else
 		#define calcFNum() ((dbOriginalFreq+(dbOriginalFreq/FREQ_OFFSET)) / (49716.0 / pow(2.0f, 20 - iNewBlock)))
+#endif
 		double dbNewFNum = calcFNum();
 
 		// Make sure it's in range for the OPL chip

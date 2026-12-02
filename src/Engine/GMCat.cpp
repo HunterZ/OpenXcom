@@ -20,6 +20,9 @@
 #include "GMCat.h"
 #include <vector>
 #include "Music.h"
+#ifdef __wii__
+#include "Logger.h"
+#endif
 
 namespace OpenXcom
 {
@@ -362,20 +365,41 @@ Music *GMCatFile::loadMIDI(unsigned int i)
 	unsigned char *raw = static_cast<unsigned char*> ((void*)load(i));
 
 	if (!raw)
+#ifdef __wii__
+	{
+		Log(LOG_WARNING) << "GMCatFile::loadMIDI(" << i << "): load() returned NULL";
+#endif
 		return music;
+#ifdef __wii__
+	}
+#endif
 
 	// stream info
+#ifdef __wii__
+	static struct gmstream stream;
+#else
 	struct gmstream stream;
+#endif
 	if (gmext_read_stream(&stream, getObjectSize(i), raw) == -1) {
+#ifdef __wii__
+		Log(LOG_WARNING) << "GMCatFile::loadMIDI(" << i << "): gmext_read_stream FAILED";
+#endif
 		delete[] raw;
 		return music;
 	}
 
+#ifdef __wii__
+	static std::vector<unsigned char> midi;
+#else
 	std::vector<unsigned char> midi;
+#endif
 	midi.reserve(65536);
 
 	// fields in stream still point into raw
 	if (gmext_write_midi(&stream, midi) == -1) {
+#ifdef __wii__
+		Log(LOG_WARNING) << "GMCatFile::loadMIDI(" << i << "): gmext_write_midi FAILED";
+#endif
 		delete[] raw;
 		return music;
 	}

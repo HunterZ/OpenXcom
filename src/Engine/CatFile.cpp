@@ -19,6 +19,9 @@
 
 #include "CatFile.h"
 #include <SDL.h>
+#ifdef __wii__
+#include "Logger.h"
+#endif
 
 namespace OpenXcom
 {
@@ -36,6 +39,9 @@ CatFile::CatFile(const char *path)
 	: std::ifstream(path, std::ios::in | std::ios::binary)
 #endif
 	, _amount(0), _offset(0), _size(0)
+#ifdef __wii__
+	, _path(path)
+#endif
 {
 	// Get amount of files
 	read((char*)&_amount, sizeof(_amount));
@@ -99,6 +105,14 @@ char *CatFile::load(unsigned int i, bool name)
 	// Read object
 	char *object = new char[_size[i]];
 	read(object, _size[i]);
+	#ifdef __wii__
+	if (!(*this))
+	{
+		Log(LOG_WARNING) << "CatFile(" << _path << ")::load(i=" << i << ") read FAILED (partial=" << eof() << "), expected " << _size[i] << " bytes";
+		delete[] object;
+		return nullptr;
+	}
+	#endif
 
 	return object;
 }
