@@ -390,6 +390,7 @@ Music *GMCatFile::loadMIDI(unsigned int i)
 
 #ifdef __wii__
 	static std::vector<unsigned char> midi;
+	midi.clear();
 #else
 	std::vector<unsigned char> midi;
 #endif

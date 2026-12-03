@@ -525,8 +525,12 @@ endif ()
 
 target_link_libraries ( openxcom ${system_libs} ${SDLIMAGE_LIBRARY} ${SDLMIXER_LIBRARY} ${SDLGFX_LIBRARY} ${SDL_LIBRARY} ${OPENGL_LIBRARIES} ${EXTRA_XCOM_LIBS} debug ${YAMLCPP_LIBRARY_DEBUG} optimized ${YAMLCPP_LIBRARY} )
 
-# Wii: link transitive dependencies of the SDL portlibs and yaml-cpp
 if (CMAKE_SYSTEM_NAME STREQUAL "NintendoWii")
+  # strip paths from `__FILE__` for logging macro
+  target_compile_options( openxcom PRIVATE
+    "-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/="
+  )
+  # link transitive dependencies of the SDL portlibs and yaml-cpp
   target_link_libraries ( openxcom
     -lwiikeyboard
     -lfat

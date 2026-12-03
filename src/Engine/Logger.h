@@ -110,8 +110,13 @@ inline std::string Logger::toString(SeverityLevel level)
 	return buffer[level];
 }
 
+#ifdef __wii__
+#define Log(level) \
+	if (level > Logger::reportingLevel()) ; \
+	else Logger().get(level) << __FILE__ << '[' << __LINE__ << "]: "
+#else
 #define Log(level) \
 	if (level > Logger::reportingLevel()) ; \
 	else Logger().get(level)
-
+#endif
 }
