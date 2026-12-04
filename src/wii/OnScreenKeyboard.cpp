@@ -76,6 +76,26 @@ OnScreenKeyboard::~OnScreenKeyboard()
  * One-time setup; caches the background Surface, per-key label Text objects
  * and loads the click sound. Called once after the mod is loaded.
  */
+void OnScreenKeyboard::reset()
+{
+	// Free the cached background Surface (keyboard owns this allocation)
+	delete s_background;
+	s_background = nullptr;
+
+	// Free the cached label Text objects (keyboard owns these allocations)
+	for (int i{0}; i < TOTAL_KEYS; ++i)
+	{
+		delete s_keyLabels[i];
+		s_keyLabels[i] = nullptr;
+	}
+
+	// Clear the shared sound reference. We do NOT delete the Sound object
+	// because it is owned by Mod (freed in Mod::~Mod via SoundSet).
+	s_keySound = nullptr;
+
+	s_initialized = false;
+}
+
 void OnScreenKeyboard::init(Game *game)
 {
 	if (!game) return;
@@ -84,7 +104,11 @@ void OnScreenKeyboard::init(Game *game)
 	_game = game;
 	_font = mod->getFont("FONT_SMALL");
 
-	if (s_initialized) return;
+	// On a restart (mods/language reloaded), the static caches hold
+	// dangling pointers to the old Mod's fonts, Language, and the
+	// old Mix_Chunk (freed by Mix_CloseAudio in StartState::init).
+	// Free them and re-initialize with the new mod's resources.
+	if (s_initialized) reset();
 
 	buildCachedGraphics();
 	s_initialized = true;

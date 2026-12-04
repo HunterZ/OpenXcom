@@ -56,8 +56,17 @@ public:
 	~OnScreenKeyboard();
 
 	/// One-time setup; creates the cached background and label Text
-	/// objects and loads the click sound. Called once after mod load.
+	/// objects and loads the click sound. Called after each mod load.
+	/// If the keyboard was already initialized (restart case), the stale
+	/// static caches are freed and re-initialized with the new mod's
+	/// fonts, language, and sound.
 	void init(Game *game);
+
+	/// Frees the cached static resources (background Surface, label Text
+	/// objects) and clears the shared sound reference. Called by init()
+	/// before re-initialization when a restart is detected. Does NOT free
+	/// the shared click sound (owned by Mod).
+	void reset();
 
 	/// Shows the keyboard for the given focused TextEdit, positioned near it.
 	/// Pass 0 to hide the keyboard.
