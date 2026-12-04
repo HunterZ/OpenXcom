@@ -457,6 +457,33 @@ void State::setModal(InteractiveSurface *surface)
 	_modal = surface;
 }
 
+#ifdef __wii__
+/**
+ * Gets the modal surface.
+ * @return Pointer to modal surface, NULL if none.
+ */
+InteractiveSurface *State::getModal() const
+{
+	return _modal;
+}
+
+/**
+ * Gets the focused TextEdit if any surface in this state is a
+ * focused TextEdit (modal or non-modal). Returns 0 otherwise.
+ * @return Pointer to focused TextEdit, NULL if none.
+ */
+TextEdit *State::getFocusedTextEdit() const
+{
+	for (const auto surfacePtr : _surfaces)
+	{
+		auto *te = dynamic_cast<TextEdit*>(surfacePtr);
+		if (te && te->isFocused())
+			return te;
+	}
+	return 0;
+}
+#endif
+
 /**
  * Replaces a certain amount of colors in the state's palette.
  * @param colors Pointer to the set of colors.

@@ -40,6 +40,9 @@
 #include "FileMap.h"
 #include "Unicode.h"
 #include "../Menu/TestState.h"
+#ifdef __wii__
+#include "../wii/OnScreenKeyboard.h"
+#endif
 
 namespace OpenXcom
 {
@@ -105,6 +108,11 @@ Game::Game(const std::string &title) : _screen(0), _cursor(0), _lang(0), _save(0
 	// Create blank language
 	_lang = new Language();
 
+#ifdef __wii__
+	// Create on-screen keyboard (cached graphics initialized in StartState::load)
+	_keyboard = new OnScreenKeyboard();
+#endif
+
 	_timeOfLastFrame = 0;
 }
 
@@ -129,6 +137,9 @@ Game::~Game()
 	delete _mod;
 	delete _screen;
 	delete _fpsCounter;
+#ifdef __wii__
+	delete _keyboard; // per-instance object; static cached graphics persist
+#endif
 
 	Mix_CloseAudio();
 
@@ -255,6 +266,23 @@ void Game::run()
 					_screen->handle(&action);
 					_cursor->handle(&action);
 					_fpsCounter->handle(&action);
+#ifdef __wii__
+					// On Wii, a mouse event that lands on the on-screen keyboard is
+					// consumed here so it does not pass through to the base game.
+					bool keyboardConsumed = false;
+					if (_keyboard && _keyboard->isVisible() &&
+						(_event.type == SDL_MOUSEMOTION ||
+						 _event.type == SDL_MOUSEBUTTONDOWN ||
+						 _event.type == SDL_MOUSEBUTTONUP))
+					{
+						if (_keyboard->isMouseOver(_event.motion.x, _event.motion.y))
+						{
+							if (_event.type == SDL_MOUSEBUTTONDOWN)
+								_keyboard->handleMouse(&_event);
+							keyboardConsumed = true;
+						}
+					}
+#endif
 					if (action.getDetails()->type == SDL_KEYDOWN)
 					{
 						// "ctrl-g" grab input
@@ -277,7 +305,11 @@ void Game::run()
 							}
 						}
 					}
+#ifdef __wii__
+					if (!keyboardConsumed) _states.back()->handle(&action);
+#else
 					_states.back()->handle(&action);
+#endif
 					break;
 			}
 			if (!_init)
@@ -324,6 +356,17 @@ void Game::run()
 					(*i)->blit();
 				}
 				_fpsCounter->blit(_screen->getSurface());
+	#ifdef __wii__
+				if (_keyboard)
+				{
+					// Poll for a focused TextEdit and update the keyboard's
+					//  visibility/position
+					_keyboard->update(_states.back());
+					// Blit the keyboard before the cursor so the cursor
+					//  remains visible on top of the keyboard
+					_keyboard->blitTo(_screen);
+				}
+	#endif
 				_cursor->blit(_screen->getSurface());
 				_screen->flip();
 			}
@@ -504,6 +547,17 @@ Mod *Game::getMod() const
 {
 	return _mod;
 }
+
+#ifdef __wii__
+/**
+ * Gets the on-screen keyboard.
+ * @return Pointer to the on-screen keyboard.
+ */
+OnScreenKeyboard *Game::getKeyboard() const
+{
+	return _keyboard;
+}
+#endif
 
 /**
  * Loads the mods specified in the game options.

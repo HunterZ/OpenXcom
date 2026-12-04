@@ -1,7 +1,6 @@
 {
   "clangd.arguments": [
-    "--header-insertion=never",
-    "--query-driver=/opt/devkitpro/devkitPPC/bin/*"
+    "--query-driver=${env:DEVKITPPC}/bin/powerpc-eabi-*"
   ],
   "cmake.configureOnOpen": false,
   "cmake.copyCompileCommands": "${workspaceFolder}/compile_commands.json",

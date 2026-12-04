@@ -31,6 +31,9 @@ class Language;
 class SavedGame;
 class Mod;
 class FpsCounter;
+#ifdef __wii__
+class OnScreenKeyboard;
+#endif
 
 /**
  * The core of the game engine, manages the game's entire contents and structure.
@@ -51,6 +54,9 @@ private:
 	bool _quit, _init;
 	FpsCounter *_fpsCounter;
 	bool _mouseActive;
+#ifdef __wii__
+	OnScreenKeyboard *_keyboard;
+#endif
 	unsigned int _timeOfLastFrame;
 	int _timeUntilNextFrame;
 	static const double VOLUME_GRADIENT;
@@ -100,6 +106,10 @@ public:
 	void loadLanguages();
 	/// Sets up the audio.
 	void initAudio();
+#ifdef __wii__
+	/// Gets the on-screen keyboard.
+	OnScreenKeyboard *getKeyboard() const;
+#endif
 };
 
 }

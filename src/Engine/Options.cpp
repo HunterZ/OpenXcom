@@ -594,7 +594,7 @@ bool init(int argc, char *argv[])
 	Log(LOG_INFO) << "Platform: OSX";
 #elif  __ANDROID_API__
 	Log(LOG_INFO) << "Platform: Android";
-#elif __wii__
+#elif defined(__wii__)
 	Log(LOG_INFO) << "Platform: Wii";
 	Log(LOG_INFO) << "argv[0] is: '" << argv[0] << '\'';
 	Log(LOG_INFO) << "EXE path is: '" << WiiPlatform::getExePath() << '\'';

@@ -32,6 +32,9 @@ class InteractiveSurface;
 class Action;
 class SavedBattleGame;
 class RuleInterface;
+#ifdef __wii__
+class TextEdit;
+#endif
 
 /**
  * A game state that receives user input and reacts accordingly.
@@ -102,6 +105,13 @@ public:
 	static void setGamePtr(Game* game);
 	/// Sets a modal surface.
 	void setModal(InteractiveSurface *surface);
+	#ifdef __wii__
+	/// Gets the modal surface.
+	InteractiveSurface *getModal() const;
+	/// Gets the focused TextEdit if any surface in this state is a
+	/// focused TextEdit (modal or non-modal). Returns 0 otherwise.
+	class TextEdit *getFocusedTextEdit() const;
+	#endif
 	/// Changes a set of colors on the state's 8bpp palette.
 	void setPalette(SDL_Color *colors, int firstcolor = 0, int ncolors = 256, bool immediately = true);
 	/// Changes the state's 8bpp palette with certain resources.

@@ -1,14 +1,13 @@
 CompileFlags:
+  BuiltinHeaders: QueryDriver
   Add: [
     "-D__wii__",
+    "-D_GNU_SOURCE",
     "-DGEKKO"
   ]
   Remove: [
-    "-mrvl",
-    "-meabi",
-    "-mhard-float"
+    "-meabi"
   ]
-  CompilationDatabase: "."
 
 Index:
   Background: Build

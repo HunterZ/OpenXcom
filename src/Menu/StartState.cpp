@@ -29,6 +29,9 @@
 #include "../Engine/Music.h"
 #include "../Engine/Font.h"
 #include "../Engine/Timer.h"
+#ifdef __wii__
+#include "../wii/OnScreenKeyboard.h"
+#endif
 #include "../Engine/CrossPlatform.h"
 #include "../Interface/FpsCounter.h"
 #include "../Interface/Cursor.h"
@@ -288,6 +291,12 @@ int StartState::load(void *game_ptr)
 		Log(LOG_INFO) << "Loading language...";
 		game->loadLanguages();
 		Log(LOG_INFO) << "Language loaded successfully.";
+#ifdef __wii__
+		// Initialize the on-screen keyboard's cached graphics (font, palette, sound)
+		auto kbPtr(game->getKeyboard());
+		if (kbPtr)
+			kbPtr->init(game);
+#endif
 		loading = LOADING_SUCCESSFUL;
 	}
 	catch (std::exception &e)
