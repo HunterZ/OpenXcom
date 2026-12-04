@@ -27,7 +27,9 @@
 #include "../Engine/Screen.h"
 #include "../Interface/ArrowButton.h"
 #include "../Engine/FileMap.h"
+#ifndef __wii__
 #include "../Engine/Logger.h"
+#endif
 #include "../Interface/ComboBox.h"
 #include "../Engine/Game.h"
 #include "SetWindowedRootState.h"
@@ -78,6 +80,25 @@ OptionsVideoState::OptionsVideoState(OptionsOrigin origin) : OptionsBaseState(or
 	_btnRootWindowedMode = new ToggleTextButton(104, 16, 206, 128);
 
 	// Get available fullscreen modes
+#ifdef __wii__
+	// On Wii, the video mode is dictated by the console settings
+	// (scan mode + aspect ratio); resolution selection is disabled.
+	_res = NULL;
+	_resCurrent = -1;
+	_resAmount = 0;
+	_txtDisplayWidth->setVisible(false);
+	_txtDisplayX->setVisible(false);
+	_txtDisplayHeight->setVisible(false);
+	_btnDisplayResolutionUp->setVisible(false);
+	_btnDisplayResolutionDown->setVisible(false);
+	// Aspect ratio and display mode are fixed by the console; hide the
+	// related controls.
+	_btnLetterbox->setVisible(false);
+	_btnLockMouse->setVisible(false);
+	_btnRootWindowedMode->setVisible(false);
+	_txtMode->setVisible(false);
+	_cbxDisplayMode->setVisible(false);
+#else
 	_res = SDL_ListModes(NULL, SDL_FULLSCREEN);
 	if (_res != (SDL_Rect**)-1 && _res != (SDL_Rect**)0)
 	{
@@ -101,6 +122,7 @@ OptionsVideoState::OptionsVideoState(OptionsOrigin origin) : OptionsBaseState(or
 		_btnDisplayResolutionUp->setVisible(false);
 		Log(LOG_WARNING) << "Couldn't get display resolutions";
 	}
+#endif
 
 	add(_displaySurface);
 	add(_txtDisplayResolution, "text", "videoMenu");
@@ -133,7 +155,12 @@ OptionsVideoState::OptionsVideoState(OptionsOrigin origin) : OptionsBaseState(or
 	centerAllSurfaces();
 
 	// Set up objects
+#ifdef __wii__
+	// Resolution is automatic; show a single "Auto" entry
+	_txtDisplayResolution->setText("Auto");
+#else
 	_txtDisplayResolution->setText(tr("STR_DISPLAY_RESOLUTION"));
+#endif
 
 	_displaySurface->setTooltip("STR_DISPLAY_RESOLUTION_DESC");
 	_displaySurface->onMouseIn((ActionHandler)&OptionsVideoState::txtTooltipIn);
@@ -355,6 +382,10 @@ std::string OptionsVideoState::ucWords(std::string str)
  */
 void OptionsVideoState::btnDisplayResolutionUpClick(Action *)
 {
+#ifdef __wii__
+	// Resolution is automatic on Wii; ignore
+	return;
+#else
 	if (_resAmount == 0)
 		return;
 	if (_resCurrent <= 0)
@@ -366,6 +397,7 @@ void OptionsVideoState::btnDisplayResolutionUpClick(Action *)
 		_resCurrent--;
 	}
 	updateDisplayResolution();
+#endif
 }
 
 /**
@@ -374,6 +406,10 @@ void OptionsVideoState::btnDisplayResolutionUpClick(Action *)
  */
 void OptionsVideoState::btnDisplayResolutionDownClick(Action *)
 {
+#ifdef __wii__
+	// Resolution is automatic on Wii; ignore
+	return;
+#else
 	if (_resAmount == 0)
 		return;
 	if (_resCurrent >= _resAmount-1)
@@ -385,6 +421,7 @@ void OptionsVideoState::btnDisplayResolutionDownClick(Action *)
 		_resCurrent++;
 	}
 	updateDisplayResolution();
+#endif
 }
 
 /**
@@ -408,6 +445,10 @@ void OptionsVideoState::updateDisplayResolution()
  */
 void OptionsVideoState::txtDisplayWidthChange(Action *)
 {
+#ifdef __wii__
+	// Resolution is automatic on Wii; ignore
+	return;
+#else
 	std::stringstream ss;
 	int width = 0;
 	ss << std::dec << _txtDisplayWidth->getText();
@@ -427,6 +468,7 @@ void OptionsVideoState::txtDisplayWidthChange(Action *)
 			}
 		}
 	}
+#endif
 }
 
 /**
@@ -435,6 +477,10 @@ void OptionsVideoState::txtDisplayWidthChange(Action *)
  */
 void OptionsVideoState::txtDisplayHeightChange(Action *)
 {
+#ifdef __wii__
+	// Resolution is automatic on Wii; ignore
+	return;
+#else
 	std::stringstream ss;
 	int height = 0;
 	ss << std::dec << _txtDisplayHeight->getText();
@@ -454,6 +500,7 @@ void OptionsVideoState::txtDisplayHeightChange(Action *)
 			}
 		}
 	}
+#endif
 }
 
 /**
@@ -513,6 +560,10 @@ void OptionsVideoState::cbxFilterChange(Action *)
  */
 void OptionsVideoState::updateDisplayMode(Action *)
 {
+#ifdef __wii__
+	// Display mode is fixed on Wii; ignore
+	return;
+#else
 	switch(_cbxDisplayMode->getSelected())
 	{
 	case 0:
@@ -538,6 +589,7 @@ void OptionsVideoState::updateDisplayMode(Action *)
 	default:
 		break;
 	}
+#endif
 }
 
 /**
@@ -546,7 +598,12 @@ void OptionsVideoState::updateDisplayMode(Action *)
  */
 void OptionsVideoState::btnLetterboxClick(Action *)
 {
+#ifdef __wii__
+	// Aspect ratio is fixed on Wii; ignore
+	return;
+#else
 	Options::keepAspectRatio = _btnLetterbox->getPressed();
+#endif
 }
 
 /**
@@ -555,8 +612,13 @@ void OptionsVideoState::btnLetterboxClick(Action *)
  */
 void OptionsVideoState::btnLockMouseClick(Action *)
 {
+#ifdef __wii__
+	// Mouse locking is not applicable on Wii; ignore
+	return;
+#else
 	Options::captureMouse = (SDL_GrabMode)_btnLockMouse->getPressed();
 	SDL_WM_GrabInput(Options::captureMouse);
+#endif
 }
 
 /**
@@ -565,6 +627,10 @@ void OptionsVideoState::btnLockMouseClick(Action *)
  */
 void OptionsVideoState::btnRootWindowedModeClick(Action *)
 {
+#ifdef __wii__
+	// Window positioning is not applicable on Wii; ignore
+	return;
+#else
 	if (_btnRootWindowedMode->getPressed())
 	{
 		_game->pushState(new SetWindowedRootState(_origin, this));
@@ -573,6 +639,7 @@ void OptionsVideoState::btnRootWindowedModeClick(Action *)
 	{
 		Options::newRootWindowedMode = false;
 	}
+#endif
 }
 
 /**

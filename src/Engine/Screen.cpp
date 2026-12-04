@@ -21,8 +21,14 @@
 #include <sstream>
 #include <cmath>
 #include <iomanip>
+#ifdef __wii__
+#include <ogc/video.h>
+#include <ogc/conf.h>
+#include <ogc/video_types.h>
+#else
 #include <climits>
 #include <cstdio>
+#endif
 #include "../lodepng.h"
 #include "Exception.h"
 #include "Surface.h"
@@ -54,6 +60,15 @@ static const char* SDL_VIDEO_WINDOW_POS_UNSET = "SDL_VIDEO_WINDOW_POS=";
  */
 void Screen::makeVideoFlags()
 {
+#ifdef __wii__
+	// Wii: the console is always a hardware fullscreen display;
+	// window positioning, resizing and borderless modes from desktop
+	// options are meaningless here.
+	_flags = SDL_HWSURFACE|SDL_DOUBLEBUF|SDL_HWPALETTE|SDL_FULLSCREEN;
+	_bpp = (use32bitScaler() || useOpenGL()) ? 32 : 8;
+	_baseWidth = Options::baseXResolution;
+	_baseHeight = Options::baseYResolution;
+#else
 	_flags = SDL_HWSURFACE|SDL_DOUBLEBUF|SDL_HWPALETTE;
 	if (Options::asyncBlit)
 	{
@@ -104,6 +119,7 @@ void Screen::makeVideoFlags()
 	_bpp = (use32bitScaler() || useOpenGL()) ? 32 : 8;
 	_baseWidth = Options::baseXResolution;
 	_baseHeight = Options::baseYResolution;
+#endif
 }
 
 
@@ -158,8 +174,14 @@ void Screen::handle(Action *action)
 
 	if (action->getDetails()->type == SDL_KEYDOWN && action->getDetails()->key.keysym.sym == SDLK_RETURN && (SDL_GetModState() & KMOD_ALT) != 0)
 	{
+#ifdef __wii__
+		// The display mode is fixed by the console settings;
+		// ignore the fullscreen toggle.
+		(void)action;
+#else
 		Options::fullscreen = !Options::fullscreen;
 		resetDisplay();
+#endif
 	}
 	else if (action->getDetails()->type == SDL_KEYDOWN && action->getDetails()->key.keysym.sym == Options::keyScreenshot)
 	{
@@ -310,6 +332,36 @@ void Screen::resetDisplay(bool resetVideo)
 {
 	int width = Options::displayWidth;
 	int height = Options::displayHeight;
+#ifdef __wii__
+	// Wii: the video mode is dictated by the console settings
+	// (scan mode + aspect ratio), not by the saved game options.
+	if (VIDEO_GetVideoScanMode() == VI_INTERLACE)
+	{
+		// 480i: force a low-res 4:3 canvas (crisp look, no interlaced text shimmer)
+		width = 320;
+		height = 240;
+	}
+	else if (CONF_GetAspectRatio() == CONF_ASPECT_4_3)
+	{
+		// 480p 4:3: standard definition sharp resolution
+		width = 640;
+		height = 480;
+	}
+	else
+	{
+		// 480p 16:9: full anamorphic wide canvas (2/3 scale of 720p);
+		// devkitpro's SDL registers this exact 848x480 mode on the Wii
+		width = 848;
+		height = 480;
+	}
+	// Keep the options in sync with the console settings
+	Options::displayWidth = width;
+	Options::displayHeight = height;
+	Options::fullscreen = true;
+	// Aspect ratio / pillarboxing is handled automatically by the console
+	Options::keepAspectRatio = true;
+	Log(LOG_INFO) << "Wii video mode: " << width << "x" << height;
+#endif
 #ifdef __linux__
 	Uint32 oldFlags = _flags;
 #endif
