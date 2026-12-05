@@ -98,6 +98,9 @@ OptionsVideoState::OptionsVideoState(OptionsOrigin origin) : OptionsBaseState(or
 	_btnRootWindowedMode->setVisible(false);
 	_txtMode->setVisible(false);
 	_cbxDisplayMode->setVisible(false);
+	// Hide software filters UI on Wii.
+	_txtFilter->setVisible(false);
+	_cbxFilter->setVisible(false);
 #else
 	_res = SDL_ListModes(NULL, SDL_FULLSCREEN);
 	if (_res != (SDL_Rect**)-1 && _res != (SDL_Rect**)0)
