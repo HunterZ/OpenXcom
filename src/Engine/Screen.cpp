@@ -354,13 +354,28 @@ void Screen::resetDisplay(bool resetVideo)
 		width = 848;
 		height = 480;
 	}
+	// 16:9 (848×480): use a 424×200 base resolution so the content
+	// scales uniformly at 2× to fill the full width, vertically centered
+	// with 40px black bands top and bottom.
+	if (width == 848)
+	{
+		Options::baseXResolution  = 424;
+		Options::baseYResolution  = 200;
+		Options::baseXGeoscape    = 424;
+		Options::baseYGeoscape    = 200;
+		Options::baseXBattlescape = 424;
+		Options::baseYBattlescape = 200;
+	}
 	// Keep the options in sync with the console settings
 	Options::displayWidth = width;
 	Options::displayHeight = height;
 	Options::fullscreen = true;
 	// Aspect ratio / pillarboxing is handled automatically by the console
 	Options::keepAspectRatio = true;
-	Log(LOG_INFO) << "Wii video mode: " << width << "x" << height;
+	Log(LOG_INFO) << "Wii  video mode: " << width << "x" << height;
+	Log(LOG_INFO) << "Base resolution: " << Options::baseXResolution  << "x" << Options::baseYResolution;
+	Log(LOG_INFO) << "Geo  resolution: " << Options::baseXGeoscape    << "x" << Options::baseYGeoscape;
+	Log(LOG_INFO) << "Batt resolution: " << Options::baseXBattlescape << "x" << Options::baseYBattlescape;
 #endif
 #ifdef __linux__
 	Uint32 oldFlags = _flags;

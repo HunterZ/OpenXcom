@@ -67,6 +67,41 @@ if ( IS_DIRECTORY ${DEPS_DIR}/include )
    set ( YAMLCPP_LIBRARY_DEBUG yaml-cppd )
    add_definitions( -DYAML_CPP_DLL )
 else ( )
+  if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
+    # Wii needs to build a custom version of its SDL 1.2 port, but lacks CMake
+    #  support, so use ExternalProject commands to get it sorted for
+    #  find_package()
+    include(FetchContent)
+
+    set ( sdl12_PREFIX "${CMAKE_BINARY_DIR}/_deps/sdl12-install" )
+    set ( sdl12_CONF "${CMAKE_CURRENT_SOURCE_DIR}/scripts/wii-sdl.conf" )
+    set ( sdl12_PATCH "${CMAKE_CURRENT_SOURCE_DIR}/scripts/wii-sdl.patch" )
+    set ( sdl12_VARS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/wiivars.sh" )
+
+    FetchContent_Declare ( sdl12
+      URL "https://github.com/libsdl-org/SDL-1.2/archive/refs/tags/release-1.2.15.tar.gz"
+    )
+    FetchContent_Populate ( sdl12 )
+    if ( NOT EXISTS "${sdl12_SOURCE_DIR}/README.ogc" )
+      find_package ( Patch REQUIRED )
+      execute_process (
+        COMMAND ${Patch_EXECUTABLE} -p1 -i "${sdl12_PATCH}"
+        WORKING_DIRECTORY "${sdl12_SOURCE_DIR}"
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+    endif ()
+    message ( STATUS "sdl12_SOURCE_DIR=${sdl12_SOURCE_DIR}" )
+    execute_process (
+      COMMAND /bin/bash -c "source ${sdl12_VARS} && cd ${sdl12_SOURCE_DIR} && ./autogen.sh && ./autogen.sh && CONFIG_SITE=${sdl12_CONF} ./configure --prefix=${sdl12_PREFIX} --host=powerpc-eabi --disable-shared --enable-static --enable-nintendo-wii && make"
+      COMMAND_ERROR_IS_FATAL ANY
+    )
+    execute_process (
+      COMMAND /bin/bash -c "source ${sdl12_VARS} && cd ${sdl12_SOURCE_DIR} && make install"
+      COMMAND_ERROR_IS_FATAL ANY
+    )
+
+    list ( APPEND CMAKE_PREFIX_PATH "${sdl12_PREFIX}" )
+  endif ()
   find_package ( SDL2 COMPONENTS mixer gfx image)
   if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
     # pull down yaml-cpp since devkitpro's package is broken
