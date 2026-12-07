@@ -49,6 +49,11 @@ private:
 	bool _pushPalette;
 	OpenGL glOutput;
 	Surface *_surface;
+#ifdef __wii__
+	/// Pre-allocated surfaces for UI context and full-display context (geoscape/battlescape)
+	Surface *_surface1;
+	Surface *_surface2;
+#endif
 	SDL_Rect _clear;
 	/// Sets the _flags and _bpp variables based on game options; needed in more than one place now
 	void makeVideoFlags();

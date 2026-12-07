@@ -43,6 +43,25 @@
 
 namespace OpenXcom
 {
+#ifdef __wii__
+static bool MatchSurface(
+	const Surface* s, const int w, const int h, const int b)
+{
+	if (!s) return false;
+	const auto surf(s->getSurface());
+	if (!surf) return false;
+	const auto fmt(surf->format);
+	if (!fmt) return false;
+	return w == surf->w && h == surf->h && b == fmt->BitsPerPixel;
+}
+
+static Surface* ChooseSurface(
+	Surface* s1, Surface* s2, const int w, const int h, const int b)
+{
+	return
+		MatchSurface(s1, w, h, b) ? s1 : MatchSurface(s2, w, h, b) ? s2 : nullptr;
+}
+#endif
 
 const int Screen::ORIGINAL_WIDTH = 320;
 const int Screen::ORIGINAL_HEIGHT = 200;
@@ -128,6 +147,9 @@ void Screen::makeVideoFlags()
  * The screen is set up based on the current options.
  */
 Screen::Screen() : _baseWidth(ORIGINAL_WIDTH), _baseHeight(ORIGINAL_HEIGHT), _scaleX(1.0), _scaleY(1.0), _flags(0), _numColors(0), _firstColor(0), _pushPalette(false), _surface(0)
+#ifdef __wii__
+	, _screen{}, _surface1{}, _surface2{}
+#endif
 {
 	resetDisplay();
 	memset(deferredPalette, 0, 256*sizeof(SDL_Color));
@@ -139,7 +161,13 @@ Screen::Screen() : _baseWidth(ORIGINAL_WIDTH), _baseHeight(ORIGINAL_HEIGHT), _sc
  */
 Screen::~Screen()
 {
+#ifdef __wii__
+	if (_surface1) delete _surface1;
+	if (_surface2) delete _surface2;
+	// don't delete _surface because it's presumably one of the above
+#else
 	delete _surface;
+#endif
 }
 
 /**
@@ -354,28 +382,67 @@ void Screen::resetDisplay(bool resetVideo)
 		width = 848;
 		height = 480;
 	}
-	// 16:9 (848×480): use a 424×200 base resolution so the content
-	// scales uniformly at 2× to fill the full width, vertically centered
-	// with 40px black bands top and bottom.
+	Log(LOG_INFO) << "Wii  video mode: " << width << "x" << height;
+	Log(LOG_INFO) << "Geo  resolution BEFORE: " << Options::baseXGeoscape    << "x" << Options::baseYGeoscape    << ", scale=" << Options::geoscapeScale;
+	Log(LOG_INFO) << "Batt resolution BEFORE: " << Options::baseXBattlescape << "x" << Options::baseYBattlescape << ", scale=" << Options::battlescapeScale;
+	// Set geoscape/battlescape resolutions based on scale options.
+	// Scale 0 ("Original"): pixel-doubled, same as UI base resolution.
+	// Scale > 0 ("Full Display"): full display content area.
 	if (width == 848)
 	{
-		Options::baseXResolution  = 424;
-		Options::baseYResolution  = 200;
-		Options::baseXGeoscape    = 424;
+		Options::baseXGeoscape    = (Options::geoscapeScale > 0) ? 848 : 424;
+		Options::baseYGeoscape    = (Options::geoscapeScale > 0) ? 400 : 200;
+		Options::baseXBattlescape = (Options::battlescapeScale > 0) ? 848 : 424;
+		Options::baseYBattlescape = (Options::battlescapeScale > 0) ? 400 : 200;
+	}
+	else if (width == 640)
+	{
+		Options::baseXGeoscape    = (Options::geoscapeScale > 0) ? 640 : 320;
+		Options::baseYGeoscape    = (Options::geoscapeScale > 0) ? 400 : 200;
+		Options::baseXBattlescape = (Options::battlescapeScale > 0) ? 640 : 320;
+		Options::baseYBattlescape = (Options::battlescapeScale > 0) ? 400 : 200;
+	}
+	else
+	{
+		// 320×240: all resolutions are 320×200
+		Options::baseXGeoscape    = 320;
 		Options::baseYGeoscape    = 200;
-		Options::baseXBattlescape = 424;
+		Options::baseXBattlescape = 320;
 		Options::baseYBattlescape = 200;
 	}
+	Log(LOG_INFO) << "Geo  resolution AFTER:  " << Options::baseXGeoscape    << "x" << Options::baseYGeoscape    << ", scale=" << Options::geoscapeScale;
+	Log(LOG_INFO) << "Batt resolution AFTER:  " << Options::baseXBattlescape << "x" << Options::baseYBattlescape << ", scale=" << Options::battlescapeScale;
+	Log(LOG_INFO) << "Base resolution BEFORE: " << Options::baseXResolution  << "x" << Options::baseYResolution;
+	// Set the UI context resolution (baseXResolution/baseYResolution).
+	//
+	// Geoscape/battlescape states set baseXResolution to baseXGeoscape or
+	//  baseXBattlescape before calling resetDisplay(). When these differ from the
+	//  UI resolution, it means they're running with non-original scaling, and we
+	//  must preserve it; otherwise, we set the standard UI resolution.
+	{
+		const int uiW{(width == 848) ? 424 : 320};
+		constexpr int uiH{200};
+		const bool inFDGeoscape{
+			(Options::baseXResolution == Options::baseXGeoscape &&
+			 Options::baseYResolution == Options::baseYGeoscape) &&
+			(Options::baseXGeoscape != uiW || Options::baseYGeoscape != uiH)};
+		const bool inFDBattlescape {
+			(Options::baseXResolution == Options::baseXBattlescape &&
+			 Options::baseYResolution == Options::baseYBattlescape) &&
+			(Options::baseXBattlescape != uiW || Options::baseYBattlescape != uiH)};
+		if (!inFDGeoscape && !inFDBattlescape)
+		{
+			Options::baseXResolution = uiW;
+			Options::baseYResolution = uiH;
+		}
+	}
+	Log(LOG_INFO) << "Base resolution AFTER:  " << Options::baseXResolution  << "x" << Options::baseYResolution;
 	// Keep the options in sync with the console settings
 	Options::displayWidth = width;
 	Options::displayHeight = height;
 	Options::fullscreen = true;
 	// Aspect ratio / pillarboxing is handled automatically by the console
 	Options::keepAspectRatio = true;
-	Log(LOG_INFO) << "Wii  video mode: " << width << "x" << height;
-	Log(LOG_INFO) << "Base resolution: " << Options::baseXResolution  << "x" << Options::baseYResolution;
-	Log(LOG_INFO) << "Geo  resolution: " << Options::baseXGeoscape    << "x" << Options::baseYGeoscape;
-	Log(LOG_INFO) << "Batt resolution: " << Options::baseXBattlescape << "x" << Options::baseYBattlescape;
 #endif
 #ifdef __linux__
 	Uint32 oldFlags = _flags;
@@ -386,12 +453,60 @@ void Screen::resetDisplay(bool resetVideo)
 		_surface->getSurface()->w != _baseWidth ||
 		_surface->getSurface()->h != _baseHeight)) // don't reallocate _surface if not necessary, it's a waste of CPU cycles
 	{
+#ifdef __wii__
+		// Wii design is to lazily allocate surfaces, and track up to 2 of them:
+		// - large buffer for everything in 480i, or for full display battlescape
+		//    and/or geoscape in 480p
+		// - small buffer for default battlescape and/or geoscape and/or everything
+		//    else in 480p
+
+		// reuse existing matching surface if one exists
+		//
+		// if we already have a matching surface, reuse it
+		const int curBpp{Screen::use32bitScaler() ? 32 : 8};
+		_surface = ChooseSurface(
+			_surface1, _surface2, _baseWidth, _baseHeight, curBpp);
+		if (_surface)
+		{
+			Log(LOG_INFO) << "Reusing existing _surface" << (_surface == _surface1 ? '1' : '2') << '@' << (void*)_surface << ": " << _surface->getSurface()->w << 'x' << _surface->getSurface()->h << '@' << curBpp;
+		}
+		else
+		{
+			// no match; allocate new surface
+			Log(LOG_INFO) << "Allocating surface: " << _baseWidth << 'x' << _baseHeight << '@' << curBpp;
+			_surface = new Surface(_baseWidth, _baseHeight, 0, 0, curBpp);
+
+			// record in first available reuse slot, rotating out oldest if needed
+			if (_surface1)
+			{
+				if (_surface2)
+				{
+					Log(LOG_WARNING) << "Rotating out old surface";
+					delete _surface1;
+					_surface1 = _surface2;
+				}
+				_surface2 = _surface;
+			}
+			else
+			{
+				_surface1 = _surface;
+			}
+		}
+#else
 		if (_surface) delete _surface;
 		_surface = new Surface(_baseWidth, _baseHeight, 0, 0, Screen::use32bitScaler() ? 32 : 8); // only HQX/XBRZ needs 32bpp for this surface; the OpenGL class has its own 32bpp buffer
+#endif
 		if (_surface->getSurface()->format->BitsPerPixel == 8) _surface->setPalette(deferredPalette);
 	}
 	SDL_SetColorKey(_surface->getSurface(), 0, 0); // turn off color key!
 
+#ifdef __wii__
+	if (_screen && _screen->format)
+		Log(LOG_INFO) << "resetVideo=" << resetVideo << ", _screen->format->BitsPerPixel=" << (unsigned short)_screen->format->BitsPerPixel << ", _bpp=" << _bpp;
+	else
+		Log(LOG_INFO) << "resetVideo=" << resetVideo << ", _screen=NULL, _bpp=" << _bpp;
+	if (_screen) resetVideo = false;
+#endif
 	if (resetVideo || _screen->format->BitsPerPixel != _bpp)
 	{
 #ifdef __linux__
@@ -433,6 +548,17 @@ void Screen::resetDisplay(bool resetVideo)
 		clear();
 	}
 
+#ifdef __wii__
+	Log(LOG_INFO) << "BEFORE CALC: Options: "
+		<< "displayWidth=" << Options::displayWidth << ", Options::displayHeight=" << Options::displayHeight
+		<< ", _scaleX=" << _scaleX << ", _scaleY" << _scaleY
+		<< ", _clear.x=" << _clear.x << ", _clear.y=" << _clear.y
+		<< ", _clear.w=" << _clear.w << ", _clear.h=" << _clear.h
+		<< ", _topBlackBand=" << _topBlackBand << ", _bottomBlackBand=" << _bottomBlackBand
+		<< ", _leftBlackBand=" << _leftBlackBand << ", _rightBlackBand=" << _rightBlackBand
+		<< ", _cursorTopBlackBand" << _cursorTopBlackBand << ", _cursorLeftBlackBand=" << _cursorLeftBlackBand
+		;
+#endif
 	Options::displayWidth = getWidth();
 	Options::displayHeight = getHeight();
 	_scaleX = getWidth() / (double)_baseWidth;
@@ -517,6 +643,17 @@ void Screen::resetDisplay(bool resetVideo)
 	{
 		_topBlackBand = _bottomBlackBand = _leftBlackBand = _rightBlackBand = _cursorTopBlackBand = _cursorLeftBlackBand = 0;
 	}
+#ifdef __wii__
+	Log(LOG_INFO) << "AFTER CALC:  Options: "
+		<< "displayWidth=" << Options::displayWidth << ", Options::displayHeight=" << Options::displayHeight
+		<< ", _scaleX=" << _scaleX << ", _scaleY" << _scaleY
+		<< ", _clear.x=" << _clear.x << ", _clear.y=" << _clear.y
+		<< ", _clear.w=" << _clear.w << ", _clear.h=" << _clear.h
+		<< ", _topBlackBand=" << _topBlackBand << ", _bottomBlackBand=" << _bottomBlackBand
+		<< ", _leftBlackBand=" << _leftBlackBand << ", _rightBlackBand=" << _rightBlackBand
+		<< ", _cursorTopBlackBand=" << _cursorTopBlackBand << ", _cursorLeftBlackBand=" << _cursorLeftBlackBand
+		;
+#endif
 
 	if (useOpenGL())
 	{
@@ -535,10 +672,18 @@ void Screen::resetDisplay(bool resetVideo)
 #endif
 	}
 
+#ifdef __wii__
+	Log(LOG_INFO) << "BEFORE setPalette()";
+#endif
+
 	if (_screen->format->BitsPerPixel == 8)
 	{
 		setPalette(getPalette());
 	}
+
+#ifdef __wii__
+	Log(LOG_INFO) << "END resetDisplay()";
+#endif
 }
 
 /**
@@ -689,6 +834,9 @@ void Screen::updateScale(int type, int &width, int &height, bool change)
 	{
 		pixelRatioY = 1.2;
 	}
+#ifdef __wii__
+	Log(LOG_INFO) << "::updateScale(): BEFORE: type=" << type << ", width=" << width << ", height=" << height << ", change=" << change << ", Options::baseXResolution=" << Options::baseXResolution << ", Options::baseYResolution=" << Options::baseYResolution << ", pixelRatioY=" << pixelRatioY;
+#endif
 
 	switch (type)
 	{
@@ -728,6 +876,9 @@ void Screen::updateScale(int type, int &width, int &height, bool change)
 		Options::baseXResolution = width;
 		Options::baseYResolution = height;
 	}
+#ifdef __wii__
+	Log(LOG_INFO) << "::updateScale(): AFTER: type=" << type << ", width=" << width << ", height=" << height << ", change=" << change << ", Options::baseXResolution=" << Options::baseXResolution << ", Options::baseYResolution=" << Options::baseYResolution;
+#endif
 }
 
 }

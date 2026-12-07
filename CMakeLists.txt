@@ -71,18 +71,20 @@ else ( )
     # Wii needs to build a custom version of its SDL 1.2 port, but lacks CMake
     #  support, so use ExternalProject commands to get it sorted for
     #  find_package()
-    include(FetchContent)
-
     set ( sdl12_PREFIX "${CMAKE_BINARY_DIR}/_deps/sdl12-install" )
     set ( sdl12_CONF "${CMAKE_CURRENT_SOURCE_DIR}/scripts/wii-sdl.conf" )
     set ( sdl12_PATCH "${CMAKE_CURRENT_SOURCE_DIR}/scripts/wii-sdl.patch" )
     set ( sdl12_VARS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/wiivars.sh" )
 
+    include(FetchContent)
     FetchContent_Declare ( sdl12
       URL "https://github.com/libsdl-org/SDL-1.2/archive/refs/tags/release-1.2.15.tar.gz"
     )
     FetchContent_Populate ( sdl12 )
-    if ( NOT EXISTS "${sdl12_SOURCE_DIR}/README.ogc" )
+    if ( EXISTS "${sdl12_SOURCE_DIR}/README.ogc" )
+      message ( STATUS "Skipping Wii SDL 1.2 patch step" )
+    else ()
+      message ( STATUS "Performing Wii SDL 1.2 patch step" )
       find_package ( Patch REQUIRED )
       execute_process (
         COMMAND ${Patch_EXECUTABLE} -p1 -i "${sdl12_PATCH}"
@@ -90,15 +92,24 @@ else ( )
         COMMAND_ERROR_IS_FATAL ANY
       )
     endif ()
-    message ( STATUS "sdl12_SOURCE_DIR=${sdl12_SOURCE_DIR}" )
-    execute_process (
-      COMMAND /bin/bash -c "source ${sdl12_VARS} && cd ${sdl12_SOURCE_DIR} && ./autogen.sh && ./autogen.sh && CONFIG_SITE=${sdl12_CONF} ./configure --prefix=${sdl12_PREFIX} --host=powerpc-eabi --disable-shared --enable-static --enable-nintendo-wii && make"
-      COMMAND_ERROR_IS_FATAL ANY
-    )
-    execute_process (
-      COMMAND /bin/bash -c "source ${sdl12_VARS} && cd ${sdl12_SOURCE_DIR} && make install"
-      COMMAND_ERROR_IS_FATAL ANY
-    )
+    if ( EXISTS "${sdl12_SOURCE_DIR}/configure" )
+      message ( STATUS "Skipping Wii SDL 1.2 configure+build step" )
+    else ()
+      message ( STATUS "Performing Wii SDL 1.2 configure+build step" )
+      execute_process (
+        COMMAND /bin/bash -c "source ${sdl12_VARS} && cd ${sdl12_SOURCE_DIR} && ./autogen.sh && ./autogen.sh && CONFIG_SITE=${sdl12_CONF} ./configure --prefix=${sdl12_PREFIX} --host=powerpc-eabi --disable-shared --enable-static --enable-nintendo-wii && make"
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+    endif ()
+    if ( EXISTS "${sdl12_PREFIX}/lib/libSDL.a" )
+      message ( STATUS "Skipping Wii SDL 1.2 install step" )
+    else ()
+      message ( STATUS "Performing Wii SDL 1.2 install step" )
+      execute_process (
+        COMMAND /bin/bash -c "source ${sdl12_VARS} && cd ${sdl12_SOURCE_DIR} && make install"
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+    endif ()
 
     list ( APPEND CMAKE_PREFIX_PATH "${sdl12_PREFIX}" )
   endif ()

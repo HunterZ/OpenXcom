@@ -326,10 +326,12 @@ OptionsVideoState::OptionsVideoState(OptionsOrigin origin) : OptionsBaseState(or
 
 	std::vector<std::string> scales;
 	scales.push_back(tr("STR_ORIGINAL"));
+#ifndef __wii__
 	scales.push_back(tr("STR_1_5X"));
 	scales.push_back(tr("STR_2X"));
 	scales.push_back(tr("STR_THIRD_DISPLAY"));
 	scales.push_back(tr("STR_HALF_DISPLAY"));
+#endif
 	scales.push_back(tr("STR_FULL_DISPLAY"));
 
 	_cbxGeoScale->setOptions(scales);
@@ -651,7 +653,12 @@ void OptionsVideoState::btnRootWindowedModeClick(Action *)
  */
 void OptionsVideoState::updateGeoscapeScale(Action *)
 {
+#ifdef __wii__
+	Options::newGeoscapeScale =
+		_cbxGeoScale->getSelected() ? SCALE_SCREEN : SCALE_ORIGINAL;
+#else
 	Options::newGeoscapeScale = _cbxGeoScale->getSelected();
+#endif
 }
 
 /**
@@ -660,7 +667,12 @@ void OptionsVideoState::updateGeoscapeScale(Action *)
  */
 void OptionsVideoState::updateBattlescapeScale(Action *)
 {
+#ifdef __wii__
+	Options::newBattlescapeScale = _cbxBattleScale->getSelected() ?
+		SCALE_SCREEN : SCALE_ORIGINAL;
+#else
 	Options::newBattlescapeScale = _cbxBattleScale->getSelected();
+#endif
 }
 
 /**
