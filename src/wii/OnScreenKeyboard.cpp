@@ -348,6 +348,19 @@ UCode OnScreenKeyboard::keyChar(int idx) const
 	}
 }
 
+std::pair<int, int> OnScreenKeyboard::toBaseCoords(
+	const int mx, const int my) const
+{
+	auto *screen(_game ? _game->getScreen() : nullptr);
+	if (!screen) return {mx, my};
+	const auto scaleX(screen->getXScale());
+	const auto scaleY(screen->getYScale());
+	if (scaleX <= 0.0 || scaleY <= 0.0) return {mx, my};
+	const int outX((mx - screen->getCursorLeftBlackBand()) / scaleX);
+	const int outY((my - screen->getCursorTopBlackBand())  / scaleY);
+	return {outX, outY};
+}
+
 /**
  * Determines which key index the mouse position hits, or -1 if none.
  */
@@ -426,10 +439,11 @@ void OnScreenKeyboard::injectKey(SDLKey key, UCode c)
  */
 bool OnScreenKeyboard::isMouseOver(int mx, int my) const
 {
-	return _visible ?
-		(mx >= _kbX && mx < _kbX + KB_WIDTH &&
-			my >= _kbY && my < _kbY + KB_HEIGHT) :
-		false;
+	if (!_visible) return false;
+	const auto base(toBaseCoords(mx, my));
+	return
+		base.first  >= _kbX && base.first  < _kbX + KB_WIDTH &&
+		base.second >= _kbY && base.second < _kbY + KB_HEIGHT;
 }
 
 /**
@@ -444,7 +458,8 @@ void OnScreenKeyboard::handleMouse(SDL_Event *ev)
 		case SDL_MOUSEBUTTONDOWN:
 		{
 			const auto motion(ev->motion);
-			activate(hitTest(ev->motion.x, ev->motion.y));
+			const auto base(toBaseCoords(motion.x, motion.y));
+			activate(hitTest(base.first, base.second));
 			break;
 		}
 

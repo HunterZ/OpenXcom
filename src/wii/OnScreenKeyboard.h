@@ -20,6 +20,7 @@
 #include "../Engine/Sound.h"
 #include "../Engine/Screen.h"
 #include "../Interface/Text.h"
+#include <utility>
 
 namespace OpenXcom
 {
@@ -155,6 +156,8 @@ private:
 	void activate(int idx);
 	void injectKey(SDLKey key, UCode c);
 	void refreshLabels();
+	// Convert SDL screen coordinate pair into game "base" buffer equivalents
+	std::pair<int, int> toBaseCoords(const int mx, const int my) const;
 };
 } // namespace OpenXcom
 
