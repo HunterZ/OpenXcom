@@ -70,6 +70,12 @@ void create()
 	_info.push_back(OptionInfo("fullscreen", &fullscreen, true));
 	_info.push_back(OptionInfo("asyncBlit", &asyncBlit, false));
 	_info.push_back(OptionInfo("keyboardMode", (int*)&keyboardMode, KEYBOARD_OFF));
+#elif defined(__wii__)
+	// Wii: screen resolution is determined by the console's system
+	//  settings (see Screen::resetDisplay), so we omit them here
+	_info.push_back(OptionInfo("fullscreen", &fullscreen, true));
+	_info.push_back(OptionInfo("asyncBlit", &asyncBlit, true));
+	_info.push_back(OptionInfo("keyboardMode", (int*)&keyboardMode, KEYBOARD_ON));
 #else
 	_info.push_back(OptionInfo("displayWidth", &displayWidth, Screen::ORIGINAL_WIDTH*2));
 	_info.push_back(OptionInfo("displayHeight", &displayHeight, Screen::ORIGINAL_HEIGHT*2));
@@ -995,6 +1001,16 @@ bool load(const std::string &filename)
 		{
 			return false;
 		}
+		#ifdef __wii__
+		// Screen resolution is dictated by the console's system settings
+		//  (see Screen::resetDisplay), so ignore whatever the file says
+		auto optionsNode(doc["options"]);
+		if (optionsNode)
+		{
+			optionsNode.remove("displayWidth");
+			optionsNode.remove("displayHeight");
+		}
+		#endif
 		for (std::vector<OptionInfo>::iterator i = _info.begin(); i != _info.end(); ++i)
 		{
 			i->load(doc["options"]);
