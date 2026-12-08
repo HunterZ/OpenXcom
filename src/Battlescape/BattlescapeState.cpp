@@ -2267,12 +2267,14 @@ void BattlescapeState::resize(int &dX, int &dY)
 	}
 	switch (Options::battlescapeScale)
 	{
+#ifndef __wii__
 	case SCALE_SCREEN_DIV_3:
 		divisor = 3;
 		break;
 	case SCALE_SCREEN_DIV_2:
 		divisor = 2;
 		break;
+#endif
 	case SCALE_SCREEN:
 		break;
 	default:

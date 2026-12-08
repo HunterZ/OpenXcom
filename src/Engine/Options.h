@@ -50,10 +50,12 @@ enum PathPreview {
 enum ScaleType
 {
 	SCALE_ORIGINAL,
+#ifndef __wii__
 	SCALE_15X,
 	SCALE_2X,
 	SCALE_SCREEN_DIV_3,
 	SCALE_SCREEN_DIV_2,
+#endif
 	SCALE_SCREEN
 };
 /**

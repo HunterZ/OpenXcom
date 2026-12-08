@@ -840,6 +840,14 @@ void Screen::updateScale(int type, int &width, int &height, bool change)
 
 	switch (type)
 	{
+#ifdef __wii__
+	case SCALE_SCREEN:
+		// Full-display content: the 4:3 content area within the 16:9 display.
+		// 848x400 for 16:9 (480p), 640x400 for 4:3 (480p), 320x200 for interlaced (480i).
+		width = Options::displayWidth;
+		height = (Options::displayHeight * 5) / 6;
+		break;
+#else
 	case SCALE_15X:
 		width = Screen::ORIGINAL_WIDTH * 1.5;
 		height = Screen::ORIGINAL_HEIGHT * 1.5;
@@ -857,16 +865,10 @@ void Screen::updateScale(int type, int &width, int &height, bool change)
 		height = Options::displayHeight / pixelRatioY  / 2.0;
 		break;
 	case SCALE_SCREEN:
-	#ifdef __wii__
-			// Full-display content: the 4:3 content area within the 16:9 display.
-			// 848x400 for 16:9 (480p), 640x400 for 4:3 (480p), 320x200 for interlaced (480i).
-			width = Options::displayWidth;
-			height = (Options::displayHeight * 5) / 6;
-	#else
-			width = Options::displayWidth;
-			height = Options::displayHeight / pixelRatioY;
-	#endif
+		width = Options::displayWidth;
+		height = Options::displayHeight / pixelRatioY;
 		break;
+#endif
 	case SCALE_ORIGINAL:
 	default:
 		width = Screen::ORIGINAL_WIDTH;
