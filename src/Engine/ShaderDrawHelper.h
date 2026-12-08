@@ -19,6 +19,9 @@
  */
 #include "Surface.h"
 #include "GraphSubset.h"
+#ifdef __wii__
+#include <array>
+#endif
 #include <vector>
 
 namespace OpenXcom
@@ -113,6 +116,18 @@ public:
 
 	}
 
+#ifdef __wii__
+	template<std::size_t N>
+	inline ShaderBase(std::array<Pixel, N>& f, int max_x, int max_y):
+		_orgin(f.data()),
+		_range_base(max_x, max_y),
+		_range_domain(max_x, max_y),
+		_pitch(max_x)
+	{
+
+	}
+#endif
+
 	inline PixelPtr ptr() const
 	{
 		return _orgin;
@@ -198,6 +213,18 @@ public:
 	{
 
 	}
+
+#ifdef __wii__
+	template<std::size_t N>
+	inline ShaderBase(const std::array<Pixel, N>& f, int max_x, int max_y):
+		_orgin(f.data()),
+		_range_base(max_x, max_y),
+		_range_domain(max_x, max_y),
+		_pitch(max_x)
+	{
+
+	}
+#endif
 
 	inline PixelPtr ptr() const
 	{

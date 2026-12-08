@@ -17,7 +17,12 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
+#ifdef __wii__
+#include <array>
+#include "ShaderDrawHelper.h"
+#else
 #include "ShaderDraw.h"
+#endif
 
 namespace OpenXcom
 {
@@ -67,6 +72,25 @@ public:
 	{
 
 	}
+
+#ifdef __wii__
+	template<std::size_t N>
+	inline ShaderMove(std::array<Pixel, N>& f, int max_x, int max_y)
+		: _base(f, max_x, max_y)
+		, _move_x()
+		, _move_y()
+	{
+	}
+
+	template<std::size_t N>
+	inline ShaderMove(
+		std::array<Pixel, N>& f, int max_x, int max_y, int move_x, int move_y)
+		:	_base(f, max_x, max_y)
+		, _move_x(move_x)
+		, _move_y(move_y)
+	{
+	}
+#endif
 
 	inline GraphSubset getImage() const
 	{

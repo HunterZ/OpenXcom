@@ -17,7 +17,11 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "Globe.h"
+#ifdef __wii__
+#include <array>
+#else
 #include <algorithm>
+#endif
 #include "../fmath.h"
 #include "../Engine/Action.h"
 #include "../Engine/SurfaceSet.h"
@@ -69,6 +73,9 @@ Uint8 Globe::BASE_LABEL_COLOR;
 
 namespace
 {
+#ifdef __wii__
+using WiiEarthData = std::array<Cord, 848*400>;
+#endif
 
 ///helper class for `Globe` for drawing earth globe with shadows
 struct GlobeStaticData
@@ -77,6 +84,22 @@ struct GlobeStaticData
 	Sint16 shade_gradient[240];
 	///size of x & y of noise surface
 	const int random_surf_size;
+#ifdef __wii__
+	///Normal of each pixel in earth globe
+	///
+	///Same buffer is used for all zoom levels, but holds only one zoom level at a
+	/// time. This is a compromise for the Wii:
+	///	 - RAM isn't big enough to cache all zoom levels
+	///  - CPU isn't fast enough to disable caching entirely, but is fast enough
+	///     to populate the cache on zoom change
+	///
+	///std::array is used because to ensure the data lives in static storage
+	static WiiEarthData _wiiEarthData;
+	///size for which _wiiEarthData buffer was last built
+	static std::size_t _wiiEarthDataSize;
+	///zoom level for which _wiiEarthData buffer was last built
+	static std::size_t _wiiEarthDataZoom;
+#endif
 
 	/**
 	 * Function returning normal vector of sphere surface
@@ -160,6 +183,12 @@ struct GlobeStaticData
 
 	}
 };
+
+#ifdef __wii__
+WiiEarthData GlobeStaticData::_wiiEarthData     = {};
+std::size_t  GlobeStaticData::_wiiEarthDataSize = -1;
+std::size_t  GlobeStaticData::_wiiEarthDataZoom = -1;
+#endif
 
 GlobeStaticData static_data;
 
@@ -985,6 +1014,45 @@ Cord Globe::getSunDirection(double lon, double lat) const
 
 void Globe::drawShadow()
 {
+#ifdef __wii__
+	const auto w(getWidth());
+	const auto h(getHeight());
+	const auto dataSize{(std::size_t)w * (std::size_t)h};
+	const auto halfW(w / 2);
+	const auto halfH(h / 2);
+
+	// Rebuild normal cache when zoom radius or surface size changes
+	if (
+		dataSize != static_data._wiiEarthDataSize ||
+		_zoom    != static_data._wiiEarthDataZoom)
+	{
+		static_data._wiiEarthDataSize = dataSize;
+		static_data._wiiEarthDataZoom = _zoom;
+		for (int j{0}; j < h; ++j)
+		{
+			const auto rowStart(w * j);
+			const auto j5(j + 0.5);
+			for (int i{0}; i < w; ++i)
+			{
+				static_data._wiiEarthData[rowStart + i] =
+					static_data.circle_norm(halfW, halfH, _radius, i + .5, j5);
+			}
+		}
+	}
+
+	ShaderMove<Cord> earth(static_data._wiiEarthData, w, h);
+	ShaderRepeat<Sint16> noise(
+		_randomNoiseData,
+		static_data.random_surf_size, static_data.random_surf_size);
+
+	earth.setMove(_cenX - halfW, _cenY - halfH);
+
+	lock();
+	ShaderDraw<CreateShadow>(
+		ShaderSurface(this), earth, ShaderScalar(getSunDirection(_cenLon, _cenLat)),
+		noise);
+	unlock();
+#else
 	if (Options::globeSurfaceCache)
 	{
 		ShaderMove<Cord> earth = ShaderMove<Cord>(_earthData[_zoom], getWidth(), getHeight());
@@ -1005,6 +1073,7 @@ void Globe::drawShadow()
 		unlock();
 	}
 
+#endif
 }
 
 
@@ -1896,6 +1965,11 @@ void Globe::setupRadii(int width, int height)
 	_radius = _zoomRadius[_zoom];
 	_radiusStep = (_zoomRadius[DOGFIGHT_ZOOM] - _zoomRadius[0]) / 10.0;
 
+#ifdef __wii__
+	// force a rebuild on next drawShadow() call
+	static_data._wiiEarthDataSize = -1;
+	static_data._wiiEarthDataZoom = -1;
+#else
 	if (Options::globeSurfaceCache)
 	{
 		_earthData.resize(_zoomRadius.size());
@@ -1915,6 +1989,7 @@ void Globe::setupRadii(int width, int height)
 	{
 		_earthData.clear();
 	}
+#endif
 }
 
 /**

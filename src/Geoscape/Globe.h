@@ -65,8 +65,10 @@ private:
 	std::list<Polygon*> _cacheLand;
 	FastLineClip *_clipper;
 	double _radius, _radiusStep;
+#ifndef __wii__
 	///normal of each pixel in earth globe per zoom level
 	std::vector<std::vector<Cord> > _earthData;
+#endif
 	///data sample used for noise in shading
 	std::vector<Sint16> _randomNoiseData;
 	///list of dimension of earth on screen per zoom level
