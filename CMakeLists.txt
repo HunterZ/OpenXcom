@@ -87,7 +87,7 @@ else ( )
       message ( STATUS "Performing Wii SDL 1.2 patch step" )
       find_package ( Patch REQUIRED )
       execute_process (
-        COMMAND ${Patch_EXECUTABLE} -p1 -i "${sdl12_PATCH}"
+        COMMAND ${Patch_EXECUTABLE} -p1 --batch --forward -i "${sdl12_PATCH}"
         WORKING_DIRECTORY "${sdl12_SOURCE_DIR}"
         COMMAND_ERROR_IS_FATAL ANY
       )
@@ -97,7 +97,7 @@ else ( )
     else ()
       message ( STATUS "Performing Wii SDL 1.2 configure+build step" )
       execute_process (
-        COMMAND /bin/bash -c "source ${sdl12_VARS} && cd ${sdl12_SOURCE_DIR} && ./autogen.sh && ./autogen.sh && CONFIG_SITE=${sdl12_CONF} ./configure --prefix=${sdl12_PREFIX} --host=powerpc-eabi --disable-shared --enable-static --enable-nintendo-wii && make"
+        COMMAND /bin/bash -c "source ${sdl12_VARS} && cd ${sdl12_SOURCE_DIR} && ./autogen.sh && CONFIG_SITE=${sdl12_CONF} ./configure --prefix=${sdl12_PREFIX} --host=powerpc-eabi --disable-shared --enable-static --enable-nintendo-wii && make"
         COMMAND_ERROR_IS_FATAL ANY
       )
     endif ()
@@ -112,6 +112,67 @@ else ( )
     endif ()
 
     list ( APPEND CMAKE_PREFIX_PATH "${sdl12_PREFIX}" )
+
+    # Also need to build a custom version of SDL_Mixer
+    set ( sdlmix_PREFIX "${CMAKE_BINARY_DIR}/_deps/sdlmix-install" )
+    set ( sdlmix_PATCH "${CMAKE_CURRENT_SOURCE_DIR}/scripts/wii-sdlmix.patch" )
+    set ( sdlmix_VARS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/wiivars.sh" )
+
+    include(FetchContent)
+    FetchContent_Declare ( sdlmix
+      URL "https://libsdl.org/projects/SDL_mixer/release/SDL_mixer-1.2.12.tar.gz"
+    )
+    FetchContent_Populate ( sdlmix )
+    set ( sdlmix_PATCHED "${sdlmix_SOURCE_DIR}/PATCHED" )
+    if ( EXISTS "${sdlmix_PATCHED}" )
+      message ( STATUS "Skipping Wii SDL_mixer 1.2.12 patch step" )
+    else ()
+      message ( STATUS "Performing Wii SDL_mixer 1.2.12 patch step" )
+      find_package ( Patch REQUIRED )
+      execute_process (
+        COMMAND ${Patch_EXECUTABLE} -p1 --batch --forward -i "${sdlmix_PATCH}"
+        WORKING_DIRECTORY "${sdlmix_SOURCE_DIR}"
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+      file ( TOUCH "${sdlmix_PATCHED}" )
+    endif ()
+    if ( EXISTS "${sdlmix_SOURCE_DIR}/Makefile" )
+      message ( STATUS "Skipping Wii SDL_mixer 1.2.12 configure+build step" )
+    else ()
+      message ( STATUS "Performing Wii SDL_mixer 1.2.12 configure+build step" )
+      execute_process (
+        COMMAND /bin/bash -c " \
+          source ${sdlmix_VARS} \
+          && cd ${sdlmix_SOURCE_DIR} \
+          && ./autogen.sh \
+          && LIBS='-lvorbis -logg -lm' ./configure \
+            --prefix=${sdlmix_PREFIX} \
+            --with-sdl-prefix=${sdl12_PREFIX} \
+            --host=powerpc-eabi \
+            --disable-shared \
+            --enable-static \
+            --enable-music-ogg \
+            --disable-music-cmd \
+            --enable-music-mod-modplug \
+            --enable-music-mp3-mad-gpl \
+          && make"
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+    endif ()
+    if ( EXISTS "${sdlmix_PREFIX}/lib/libSDL_mixer.a" )
+      message ( STATUS "Skipping Wii SDL_mixer 1.2.12 install step" )
+    else ()
+      message ( STATUS "Performing Wii SDL_mixer 1.2.12 install step" )
+      execute_process (
+        COMMAND /bin/bash -c " \
+          source ${sdlmix_VARS} \
+          && cd ${sdlmix_SOURCE_DIR} \
+          && make install"
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+    endif ()
+
+    list ( APPEND CMAKE_PREFIX_PATH "${sdlmix_PREFIX}" )
   endif ()
   find_package ( SDL2 COMPONENTS mixer gfx image)
   if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
