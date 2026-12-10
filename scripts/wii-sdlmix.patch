@@ -139,3 +139,22 @@ index 18a094b..269a197 100644
  		                       mixer.format,mixer.channels,mixer.freq);
  		if ( cvt->buf ) {
  			SDL_free(cvt->buf);
+ diff --git a/effect_position.c b/effect_position.c
+ --- a/effect_position.c
+ +++ b/effect_position.c
+ @@ -1024,6 +1024,12 @@
+ 			      Sint16 swapr = (Sint16) ((((float) (Sint16) SDL_SwapBE16(*(ptr+1))) *
+ 			                                  args->right_f) * args->distance_f);
+ -        *(ptr++) = (Sint16) SDL_SwapBE16(swapl);
+ -        *(ptr++) = (Sint16) SDL_SwapBE16(swapr);
+ +        if (args->room_angle == 180) {
+ +            *(ptr++) = (Sint16) SDL_SwapBE16(swapr);
+ +            *(ptr++) = (Sint16) SDL_SwapBE16(swapl);
+ +        }
+ +        else {
+ +            *(ptr++) = (Sint16) SDL_SwapBE16(swapl);
+ +            *(ptr++) = (Sint16) SDL_SwapBE16(swapr);
+ +        }
+ 			  }
+ 	}
+ 
