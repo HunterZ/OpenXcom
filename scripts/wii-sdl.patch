@@ -2309,7 +2309,7 @@ new file mode 100644
 index 0000000000..69a3842c42
 --- /dev/null
 +++ b/src/video/ogc/SDL_ogc_video.c
-@@ -0,0 +1,928 @@
+@@ -0,0 +1,1050 @@
 +/*
 +	SDL - Simple DirectMedia Layer
 +	Copyright (C) 1997-2006 Sam Lantinga
@@ -2395,6 +2395,12 @@ index 0000000000..69a3842c42
 +static GXTexObj texobj_a, texobj_b;
 +static GXTlutObj texpalette_a, texpalette_b;
 +
++/*** Hardware scaling state (8bpp CI8) ***/
++static int hw_scale_active = 0;
++static int hw_scale_w = 0;
++static int hw_scale_h = 0;
++static void *tex_base = NULL;
++
 +/*** GX ***/
 +#define DEFAULT_FIFO_SIZE 256 * 1024
 +static unsigned char gp_fifo[DEFAULT_FIFO_SIZE] __attribute__((aligned(32)));
@@ -2448,6 +2454,8 @@ index 0000000000..69a3842c42
 +draw_init(void *palette, void *tex)
 +{
 +	Mtx m, mv, view;
++
++	tex_base = tex;
 +
 +	GX_ClearVtxDesc ();
 +	GX_SetVtxDesc (GX_VA_POS, GX_INDEX8);
@@ -2513,6 +2521,12 @@ index 0000000000..69a3842c42
 +		GX_InitTexObj(&texobj_a, tex, currentwidth, currentheight, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_TRUE);
 +
 +	GX_LoadTexObj(&texobj_a, GX_TEXMAP0);	// load texture object so its ready to use
++
++	// New display mode: any previous hardware scaling is invalidated
++	// (texture memory was freed and reallocated, quad reset to full screen).
++	hw_scale_active = 0;
++	hw_scale_w = 0;
++	hw_scale_h = 0;
 +}
 +
 +static inline void
@@ -2917,6 +2931,38 @@ index 0000000000..69a3842c42
 +	long long int *src4 = (long long int *) (this->hidden->buffer + (this->hidden->pitch * 3));
 +	int rowpitch = (this->hidden->pitch >> 3) * 3;
 +
++	// Wii: when hardware scaling is active, upload only the content region
++	// (hw_scale_w x hw_scale_h) instead of the full screen buffer. Content
++	// sits at the top-left of the buffer (Screen::flip blits 1:1 at 0,0).
++	// The GPU expects CI8 texture memory in 8x4 block layout (row-major),
++	// NOT linear rows. Each 32-byte block contains 4 rows of 8 bytes:
++	//   row0_cols, row1_cols, row2_cols, row3_cols
++	// We read from the linear buffer (top-left contentW x contentH region)
++	// and write to the CI8 tile layout, matching the 424x200 texture object.
++	if (hw_scale_active && hw_scale_w > 0 && hw_scale_h > 0)
++	{
++		SDL_mutexP(videomutex);
++		Uint8 *buf = this->hidden->buffer;
++		for (h = 0; h < hw_scale_h; h += 4)
++		{
++			for (w = 0; w < hw_scale_w; w += 8)
++			{
++				// 4 rows of 8 bytes, starting at (w, h) in the linear buffer
++				for (int r = 0; r < 4; r++)
++				{
++					if (h + r < hw_scale_h)
++						*dst++ = *(long long int *) (buf + (h + r) * this->hidden->pitch + w);
++					else
++						*dst++ = 0; // pad last partial block row
++				}
++			}
++		}
++		SDL_CondSignal(videocond);
++		SDL_mutexV(videomutex);
++		return;
++	}
++
++	// Full-screen 1:1 upload (original code, unchanged)
 +	SDL_mutexP(videomutex);
 +	for (h = 0; h < this->hidden->height; h += 4)
 +	{
@@ -3238,12 +3284,88 @@ index 0000000000..69a3842c42
 +	DCFlushRange (square, 32); // update memory BEFORE the GPU accesses it!
 +	GX_InvVtxCache();
 +}
++
++/* Wii: hardware bilinear upscaling.
++ * Re-initializes the CI8 dual-palette texture objects at the native content
++ * size with GX_TRUE (2-tap linear) filtering, and resizes the render quad so
++ * the content is drawn at a larger on-screen region. The 4x4 tile upload in
++ * flipHWSurface_16_16 only copies the content region while active, so the
++ * GPU samples the small texture and scales it with the hardware filter.
++ */
++void OGC_SetHWScale(int w, int h)
++{
++	// Only supported for the 8bpp CI8 path (Wii always uses 8bpp)
++	if (currentbpp != 8 || w <= 0 || h <= 0)
++		return;
++
++	// Fast path: already scaled to exactly this size - no GPU state change
++	// needed. flipHWSurface_16_16 already uses the small-region upload.
++	if (hw_scale_active && hw_scale_w == w && hw_scale_h == h)
++		return;
++
++	// Synchronize with the video thread (it holds the mutex while drawing,
++	// and is blocked on the condition variable while waiting for a flip).
++	// This ensures the GPU is not mid-frame when we change texture/quad state.
++	SDL_LockMutex(videomutex);
++
++	// Re-init texture objects at native size with hardware bilinear filtering.
++	// The CI8 dual-palette trick (TLUT0 = R+G, TLUT1 = B) blends palette
++	// values per channel, giving true RGB color interpolation.
++	GX_InitTexObjCI(&texobj_a, tex_base, w, h, GX_TF_CI8, GX_CLAMP, GX_CLAMP, GX_TRUE, GX_TLUT0);
++	GX_InitTexObjCI(&texobj_b, tex_base, w, h, GX_TF_CI8, GX_CLAMP, GX_CLAMP, GX_TRUE, GX_TLUT1);
++	GX_LoadTexObj(&texobj_a, GX_TEXMAP0);
++	GX_LoadTexObj(&texobj_b, GX_TEXMAP1);
++
++	// Size the quad to cover the full 480p content area in orthographic units.
++	// The ortho projection guOrtho(..., -320, 320, -240, 240, ...) maps
++	// [-320..+320] x and [-240..+240] y to the full viewport. The 480p
++	// content area (both 4:3 and 16:9) is full-width and 400px tall
++	// (40px letterbox bands top and bottom), which in ortho units is
++	// +/-320 x and +/-200 y. The 16:9 display's 848px width is the 640
++	// ortho x-units stretched anamorphically by the viewport; the 640px
++	// 4:3 width is 640 ortho 1:1. So the quad is the same for both modes.
++	OGC_ChangeSquare(320, 200, 0, 0);
++
++	hw_scale_active = 1;
++	hw_scale_w = w;
++	hw_scale_h = h;
++
++	SDL_UnlockMutex(videomutex);
++}
++
++/* Wii: restore full-screen 1:1 mode (no hardware scaling). */
++void OGC_ResetHWScale(void)
++{
++	if (!hw_scale_active)
++		return;
++
++	// Synchronize with the video thread (same reasoning as OGC_SetHWScale).
++	// No lock needed above the early return: the video thread is blocked
++	// on the condition variable unless it is currently in a draw pass,
++	// in which case the state transition is handled on the next frame.
++	SDL_LockMutex(videomutex);
++
++	// Re-init texture objects at full screen size with bilinear (harmless at 1:1)
++	GX_InitTexObjCI(&texobj_a, tex_base, currentwidth, currentheight, GX_TF_CI8, GX_CLAMP, GX_CLAMP, GX_TRUE, GX_TLUT0);
++	GX_InitTexObjCI(&texobj_b, tex_base, currentwidth, currentheight, GX_TF_CI8, GX_CLAMP, GX_CLAMP, GX_TRUE, GX_TLUT1);
++	GX_LoadTexObj(&texobj_a, GX_TEXMAP0);
++	GX_LoadTexObj(&texobj_b, GX_TEXMAP1);
++
++	// Restore quad to full display area
++	OGC_ChangeSquare(HASPECT, VASPECT, 0, 0);
++
++	hw_scale_active = 0;
++	hw_scale_w = 0;
++	hw_scale_h = 0;
++
++	SDL_UnlockMutex(videomutex);
++}
 diff --git a/src/video/ogc/SDL_ogc_video.h b/src/video/ogc/SDL_ogc_video.h
 new file mode 100644
 index 0000000000..a86ad89b45
 --- /dev/null
 +++ b/src/video/ogc/SDL_ogc_video.h
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,39 @@
 +#include "SDL_config.h"
 +
 +#ifndef _SDL_ogc_video_h
@@ -3279,6 +3401,8 @@ index 0000000000..a86ad89b45
 +
 +void OGC_InitVideoSystem();
 +void OGC_ChangeSquare(int xscale, int yscale, int xshift, int yshift);
++void OGC_SetHWScale(int w, int h);
++void OGC_ResetHWScale(void);
 +
 +#endif /* _SDL_wiivideo_h */
 diff --git a/src/video/wii/SDL_wiievents.c b/src/video/wii/SDL_wiievents.c

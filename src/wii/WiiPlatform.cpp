@@ -143,6 +143,22 @@ void logMemory(const std::string &context)
 	// 	<< " | MEM1: " << a1l << " - " << a1h << " (" << a1a << " KB)"
 	// 	<< " | MEM2: " << a2l << " - " << a2h << " (" << a2a << " KB)";
 }
+
+// Hardware upscaling entry points into the patched SDL OGC backend.
+// SDL_ogc_video.h is an internal SDL header (not installed publicly),
+// so the exported symbols are declared here directly.
+extern "C" void OGC_SetHWScale(int w, int h);
+extern "C" void OGC_ResetHWScale(void);
+
+void setHWScale(int contentW, int contentH)
+{
+	OGC_SetHWScale(contentW, contentH);
+}
+
+void resetHWScale()
+{
+	OGC_ResetHWScale();
+}
 }
 }
 #endif

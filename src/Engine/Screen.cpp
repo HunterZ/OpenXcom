@@ -25,6 +25,7 @@
 #include <ogc/video.h>
 #include <ogc/conf.h>
 #include <ogc/video_types.h>
+#include "../wii/WiiPlatform.h"
 #else
 #include <climits>
 #include <cstdio>
@@ -237,6 +238,39 @@ void Screen::handle(Action *action)
  */
 void Screen::flip()
 {
+#ifdef __wii__
+	// Wii: route upscaling through the GX GPU hardware.
+	// When the content area is smaller than the display's content area
+	// (exact 2x upscaling: 424x200 -> 848x400 or 320x200 -> 640x400),
+	// upload the surface at its native resolution and let the hardware
+	// bilinear filter (GX_TRUE) scale it up to the full 480p content quad.
+	// When the sizes match (1:1, with or without letterbox bands), fall
+	// back to the existing direct blit.
+	const int contentW = _surface->getSurface()->w;
+	const int contentH = _surface->getSurface()->h;
+	const int dstW = getWidth() - _leftBlackBand - _rightBlackBand;
+	const int dstH = getHeight() - _topBlackBand - _bottomBlackBand;
+	if (contentW < dstW || contentH < dstH)
+	{
+		WiiPlatform::setHWScale(contentW, contentH);
+		// Blit 1:1 at origin; only the top-left contentW x contentH region
+		// is uploaded (the rest of the texture stays black).
+		SDL_BlitSurface(_surface->getSurface(), 0, _screen, 0);
+	}
+	else
+	{
+		WiiPlatform::resetHWScale();
+		if (_topBlackBand || _bottomBlackBand || _leftBlackBand || _rightBlackBand)
+		{
+			SDL_Rect dstrect = {(Sint16)_leftBlackBand, (Sint16)_topBlackBand, (Uint16)contentW, (Uint16)contentH};
+			SDL_BlitSurface(_surface->getSurface(), NULL, _screen, &dstrect);
+		}
+		else
+		{
+			SDL_BlitSurface(_surface->getSurface(), 0, _screen, 0);
+		}
+	}
+#else
 	if (getWidth() != _baseWidth || getHeight() != _baseHeight || useOpenGL())
 	{
 		Zoom::flipWithZoom(_surface->getSurface(), _screen, _topBlackBand, _bottomBlackBand, _leftBlackBand, _rightBlackBand, &glOutput);
@@ -245,6 +279,7 @@ void Screen::flip()
 	{
 		SDL_BlitSurface(_surface->getSurface(), 0, _screen, 0);
 	}
+#endif
 
 	// perform any requested palette update
 	if (_pushPalette && _numColors && _screen->format->BitsPerPixel == 8)

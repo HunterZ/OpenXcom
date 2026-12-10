@@ -21,6 +21,16 @@ namespace WiiPlatform
 
 	/// Logs current heap memory state (arena, allocated, free) with a context label.
 	void logMemory(const std::string &context);
+
+	/// Enables hardware bilinear upscaling: the w x h content surface is
+	/// uploaded at native resolution and scaled by the GX GPU (2-tap linear)
+	/// to the full 480p content area (640x400 ortho quad, centered).
+	/// Call before rendering a frame whose content is smaller than the display
+	/// content area. 8bpp (CI8) only.
+	void setHWScale(int contentW, int contentH);
+
+	/// Restores full-screen 1:1 rendering (no hardware scaling).
+	void resetHWScale();
 }
 }
 #endif
