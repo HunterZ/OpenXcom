@@ -146,6 +146,10 @@ public:
 	int getIconWidth() const;
 	/// Convert a map position to a sound angle.
 	int getSoundAngle(const Position& pos) const;
+#ifdef __wii__
+	/// Convert a map position to a sound distance (0-255).
+	int getSoundDistance(const Position& pos) const;
+#endif
 	/// Reset the camera smoothing bool.
 	void resetCameraSmoothing();
 	/// Set whether the screen should "flash" or not.

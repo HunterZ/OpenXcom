@@ -344,7 +344,11 @@ void UnitDieBState::playDeathSound()
 		int i = sounds[RNG::generate(0, sounds.size() - 1)];
 		if (i >= 0)
 		{
+#ifdef __wii__
+			_parent->getMod()->getSoundByDepth(_parent->getDepth(), i)->play(-1, _parent->getMap()->getSoundAngle(_unit->getPosition()), _parent->getMap()->getSoundDistance(_unit->getPosition()));
+#else
 			_parent->getMod()->getSoundByDepth(_parent->getDepth(), i)->play(-1, _parent->getMap()->getSoundAngle(_unit->getPosition()));
+#endif
 		}
 	}
 }

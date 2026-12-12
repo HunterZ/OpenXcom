@@ -200,11 +200,19 @@ void MeleeAttackBState::performMeleeAttack()
 	// make some noise
 	if (_ammo && _ammo->getRules()->getMeleeAttackSound() != -1)
 	{
+#ifdef __wii__
+		_parent->getMod()->getSoundByDepth(_parent->getDepth(), _ammo->getRules()->getMeleeAttackSound())->play(-1, _parent->getMap()->getSoundAngle(_action.target), _parent->getMap()->getSoundDistance(_action.target));
+#else
 		_parent->getMod()->getSoundByDepth(_parent->getDepth(), _ammo->getRules()->getMeleeAttackSound())->play(-1, _parent->getMap()->getSoundAngle(_action.target));
+#endif
 	}
 	else if (_weapon->getRules()->getMeleeAttackSound() != -1)
 	{
+#ifdef __wii__
+		_parent->getMod()->getSoundByDepth(_parent->getDepth(), _weapon->getRules()->getMeleeAttackSound())->play(-1, _parent->getMap()->getSoundAngle(_action.target), _parent->getMap()->getSoundDistance(_action.target));
+#else
 		_parent->getMod()->getSoundByDepth(_parent->getDepth(), _weapon->getRules()->getMeleeAttackSound())->play(-1, _parent->getMap()->getSoundAngle(_action.target));
+#endif
 	}
 	// use up ammo if applicable
 	if (!_parent->getSave()->getDebugMode() && _weapon->getRules()->getBattleType() == BT_MELEE && _ammo && _ammo->spendBullet() == false)
@@ -263,7 +271,11 @@ void MeleeAttackBState::resolveHit()
 		// make some noise to signal the hit.
 		if (_weapon->getRules()->getMeleeHitSound() != -1)
 		{
+	#ifdef __wii__
+			_parent->getMod()->getSoundByDepth(_parent->getDepth(), _action.weapon->getRules()->getMeleeHitSound())->play(-1, _parent->getMap()->getSoundAngle(_action.target), _parent->getMap()->getSoundDistance(_action.target));
+	#else
 			_parent->getMod()->getSoundByDepth(_parent->getDepth(), _action.weapon->getRules()->getMeleeHitSound())->play(-1, _parent->getMap()->getSoundAngle(_action.target));
+	#endif
 		}
 
 		// offset the damage voxel ever so slightly so that the target knows which side the attack came from

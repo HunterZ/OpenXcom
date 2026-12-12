@@ -474,13 +474,14 @@ endif ()
 if ( CMAKE_SYSTEM_NAME STREQUAL "NintendoWii" )
   set ( data_install_dir apps/openxcom )
   set ( wii_src
-    # wii/gthread_stub.c
+    wii/DPLII.cpp
+    wii/DPLII.h
+    wii/OnScreenKeyboard.cpp
+    wii/OnScreenKeyboard.h
     wii/WiiFile.cpp
     wii/WiiFile.h
     wii/WiiPlatform.cpp
     wii/WiiPlatform.h
-    wii/OnScreenKeyboard.cpp
-    wii/OnScreenKeyboard.h
   )
   if ( NO_MALLOC_MEM2 )
     set ( wii_src ${wii_src} wii/malloc_mem2_override.c )

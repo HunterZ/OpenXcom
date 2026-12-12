@@ -168,7 +168,11 @@ void ExplosionBState::init()
 		if (sound != -1 && !_cosmetic)
 		{
 			// bullet hit sound
+#ifdef __wii__
+			_parent->getMod()->getSoundByDepth(_parent->getDepth(), sound)->play(-1, _parent->getMap()->getSoundAngle(_center / Position(16,16,24)), _parent->getMap()->getSoundDistance(_center / Position(16,16,24)));
+#else
 			_parent->getMod()->getSoundByDepth(_parent->getDepth(), sound)->play(-1, _parent->getMap()->getSoundAngle(_center / Position(16,16,24)));
+#endif
 		}
 	}
 }

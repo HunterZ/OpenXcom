@@ -248,7 +248,11 @@ void BattlescapeGame::handleAI(BattleUnit *unit)
 	{
 		if (unit->getAggroSound() != -1 && !_playedAggroSound)
 		{
+#ifdef __wii__
+			getMod()->getSoundByDepth(_save->getDepth(), unit->getAggroSound())->play(-1, getMap()->getSoundAngle(unit->getPosition()), getMap()->getSoundDistance(unit->getPosition()));
+#else
 			getMod()->getSoundByDepth(_save->getDepth(), unit->getAggroSound())->play(-1, getMap()->getSoundAngle(unit->getPosition()));
+#endif
 			_playedAggroSound = true;
 		}
 	}
@@ -1457,7 +1461,11 @@ void BattlescapeGame::primaryAction(Position pos)
 				{
 					if (_currentAction.actor->spendTimeUnits(_currentAction.TU))
 					{
+#ifdef __wii__
+						_parentState->getGame()->getMod()->getSoundByDepth(_save->getDepth(), _currentAction.weapon->getRules()->getHitSound())->play(-1, getMap()->getSoundAngle(pos), getMap()->getSoundDistance(pos));
+#else
 						_parentState->getGame()->getMod()->getSoundByDepth(_save->getDepth(), _currentAction.weapon->getRules()->getHitSound())->play(-1, getMap()->getSoundAngle(pos));
+#endif
 						_parentState->getGame()->pushState (new UnitInfoState(_save->selectUnit(pos), _parentState, false, true));
 						cancelCurrentAction();
 					}

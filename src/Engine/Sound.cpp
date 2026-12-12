@@ -21,6 +21,9 @@
 #include "Options.h"
 #include "Logger.h"
 #include "Unicode.h"
+#ifdef __wii__
+#include "../wii/DPLII.h"
+#endif
 
 namespace OpenXcom
 {
@@ -99,10 +102,29 @@ void Sound::play(int channel, int angle, int distance) const
 		}
 		else if (Options::StereoSound)
 		{
+#ifdef __wii__
+			// On Wii, use DPLII matrix encoding if surround mode is detected.
+			// Otherwise, fall back to standard Mix_SetPosition panning.
+			if (DPLII_IsActive())
+			{
+				if (!DPLII_SetPosition(chan, angle, distance))
+				{
+					Log(LOG_WARNING) << "DPLII_SetPosition failed.";
+				}
+			}
+			else
+			{
+				if (!Mix_SetPosition(chan, angle, distance))
+				{
+					Log(LOG_WARNING) << Mix_GetError();
+				}
+			}
+#else
 			if (!Mix_SetPosition(chan, angle, distance))
 			{
 				Log(LOG_WARNING) << Mix_GetError();
 			}
+#endif
 		}
 	}
 }

@@ -41,6 +41,7 @@
 #include "Unicode.h"
 #include "../Menu/TestState.h"
 #ifdef __wii__
+#include "../wii/DPLII.h"
 #include "../wii/OnScreenKeyboard.h"
 #endif
 
@@ -138,7 +139,8 @@ Game::~Game()
 	delete _screen;
 	delete _fpsCounter;
 #ifdef __wii__
-	delete _keyboard; // per-instance object; static cached graphics persist
+	delete _keyboard;
+	DPLII_Deinit();
 #endif
 
 	Mix_CloseAudio();
@@ -724,6 +726,12 @@ void Game::initAudio()
 		Mix_GroupChannels(1, 2, 0);
 		Log(LOG_INFO) << "SDL_mixer initialized successfully.";
 		setVolume(Options::soundVolume, Options::musicVolume, Options::uiVolume);
+#ifdef __wii__
+		if (DPLII_Init())
+			Log(LOG_INFO) << "DPLII surround encoding enabled (surround mode detected).";
+		else
+			Log(LOG_INFO) << "DPLII disabled (stereo/mono mode); using standard panning.";
+#endif
 	}
 }
 

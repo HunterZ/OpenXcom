@@ -94,7 +94,11 @@ void PsiAttackBState::init()
 	}
 	else if (_item->getRules()->getHitSound() != -1)
 	{
+#ifdef __wii__
+		_parent->getMod()->getSoundByDepth(_parent->getDepth(), _item->getRules()->getHitSound())->play(-1, _parent->getMap()->getSoundAngle(_action.target), _parent->getMap()->getSoundDistance(_action.target));
+#else
 		_parent->getMod()->getSoundByDepth(_parent->getDepth(), _item->getRules()->getHitSound())->play(-1, _parent->getMap()->getSoundAngle(_action.target));
+#endif
 	}
 
 	// make a cosmetic explosion

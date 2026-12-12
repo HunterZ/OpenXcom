@@ -46,7 +46,11 @@
 #include "../Savegame/SavedGame.h"
 #include "../Interface/NumberText.h"
 #include "../Interface/Text.h"
+#ifdef __wii__
+#include <cmath>
+#else
 #include "../fmath.h"
+#endif
 
 
 /*
@@ -1716,6 +1720,26 @@ int Map::getIconWidth() const
  */
 int Map::getSoundAngle(const Position& pos) const
 {
+#ifdef __wii__
+	// Full 360° angle using both screen X and Y.
+	//
+	// 0° = front (north/top of screen), 90° = right, 180° = rear (south/bottom),
+	//  270° = left.
+	Position relativePosition;
+	_camera->convertMapToScreen(pos, &relativePosition);
+	const auto midX(getWidth()  / 2);
+	const auto midY(getHeight() / 2);
+	const auto dx((relativePosition.x + _camera->getMapOffset().x) - midX);
+	const auto dy((relativePosition.y + _camera->getMapOffset().y) - midY);
+
+	// atan2(dx, -dy): screen Y increases downward, so negating dy puts "up"
+	//  (north) on the 0° axis. Result in radians, range (-π, π].
+	const auto angleRad(atan2f((float)dx, -(float)dy));
+	auto angle((int)(angleRad * (180.0f / M_PI)));
+	while (angle < 0)    angle += 360;
+	while (angle >= 360) angle -= 360;
+	return angle;
+#else
 	int midPoint = getWidth() / 2;
 	Position relativePosition;
 
@@ -1729,7 +1753,31 @@ int Map::getSoundAngle(const Position& pos) const
 	// which would effectively mute the sound out of one speaker.
 	// since Mix_SetPosition uses modulo 360, we can't feed it a negative number, so add 360 instead.
 	return 360 + (relativePosition.x / (midPoint / 80.0));
+#endif
 }
+
+#ifdef __wii__
+/**
+ * Returns the distance from the camera center to a map position, scaled to
+ *  0-255 for attenuation.
+ *
+ * @param pos the map position to calculate the sound distance from.
+ * @return the distance (0 to 255). 50 tiles = full attenuation.
+ */
+int Map::getSoundDistance(const Position& pos) const
+{
+	const auto& centerPos(_camera->getCenterPosition());
+	const auto dx(pos.x - centerPos.x);
+	const auto dy(pos.y - centerPos.y);
+	const auto dist((int)sqrtf((float)(dx * dx + dy * dy)));
+
+	// Scale: 50 tiles = 255 (full attenuation)
+	auto scaled(dist * 5);
+	if (scaled > 255) scaled = 255;
+	if (scaled < 0)   scaled = 0;
+	return scaled;
+}
+#endif
 
 /**
  * Reset the camera smoothing bool.
