@@ -98,10 +98,17 @@ Game::Game(const std::string &title) : _screen(0), _cursor(0), _lang(0), _save(0
 	// Create cursor
 	_cursor = new Cursor(9, 13);
 
+#ifdef __wii__
+	// Wii doesn't have hardware cursor support, and the "invisible" cursor ends
+	//  up being a visible row of corruption in some rendering modes, so just
+	//  disable it
+	SDL_ShowCursor(SDL_DISABLE);
+#else
 	// Create invisible hardware cursor to workaround bug with absolute positioning pointing devices
 	SDL_ShowCursor(SDL_ENABLE);
 	Uint8 cursor = 0;
 	SDL_SetCursor(SDL_CreateCursor(&cursor, &cursor, 1,1,0,0));
+#endif
 
 	// Create fps counter
 	_fpsCounter = new FpsCounter(15, 5, 0, 0);
