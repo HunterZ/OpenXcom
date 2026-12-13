@@ -369,7 +369,11 @@ static struct AudioSequence
 					soundInFile *sf = (*sounds) + command;
 					int channel = trackPosition % 4; // use at most four channels to play sound effects
 					double ratio = (double)Options::soundVolume / MIX_MAX_VOLUME;
+#ifdef __wii__
+					Log(LOG_DEBUG) << "playing: " << sf->catFile << ":" << sf->sound << " for index " << command << ", channel=" << channel << ", ratio=" << ratio << ", volume=" << sf->volume << " (effective=" << sf->volume * ratio << ")";
+#else
 					Log(LOG_DEBUG) << "playing: " << sf->catFile << ":" << sf->sound << " for index " << command;
+#endif
 					s = mod->getSound(sf->catFile, sf->sound, false);
 					if (s)
 					{

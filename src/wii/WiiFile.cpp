@@ -1,4 +1,5 @@
 #ifdef __wii__
+#include "../Engine/Logger.h"
 #include "WiiFile.h"
 
 namespace
@@ -21,8 +22,7 @@ WiiFile::WiiFile() = default;
 
 WiiFile::WiiFile(const std::string &path, const char *mode)
 {
-	_fp = fopen(path.c_str(), mode);
-	if (!_fp) _failed = true;
+	open(path, mode);
 }
 
 WiiFile &WiiFile::open(
@@ -34,12 +34,13 @@ WiiFile &WiiFile::open(
 	if (!_fp)
 	{
 		_failed = true;
+		Log(LOG_WARNING) << "::WiiFile(" << path << ", " << mode << "): Failed to open file";
 		return *this;
 	}
-	if (atEnd)
-	{
-		fseek(_fp, 0, SEEK_END);
-	}
+	fseek(_fp, 0, SEEK_END);
+	Log(LOG_DEBUG) << "::WiiFile(" << path << ", " << mode << "): Opened file of size " << tellg();
+	// seek back to beginning
+	if (!atEnd) fseek(_fp, 0, SEEK_SET);
 	return *this;
 }
 
@@ -77,15 +78,15 @@ WiiFile &WiiFile::read(void *buf, const size_t count)
 		_failed = true;
 		return *this;
 	}
-	const size_t got = fread(buf, 1, count, _fp);
-	if (got == count)
+	_readCount = fread(buf, 1, count, _fp);
+	if (count == _readCount)
 	{
 		_lastReadPartial = false;
 	}
 	else
 	{
 		_failed = true;
-		_lastReadPartial = (got > 0);
+		_lastReadPartial = (_readCount > 0);
 	}
 	return *this;
 }
@@ -144,15 +145,19 @@ void WiiFile::seekg(const std::ios::pos_type position)
 int WiiFile::peek()
 {
 	if (!is_open()) return EOF;
-	int c = fgetc(_fp);
-	if (c != EOF)
-		fseek(_fp, -1, SEEK_CUR);
+	const auto c(fgetc(_fp));
+	if (c != EOF) fseek(_fp, -1, SEEK_CUR);
 	return c;
 }
 
 bool WiiFile::eof() const
 {
 	return is_open() ? !_lastReadPartial : true;
+}
+
+std::streamsize WiiFile::gcount() const
+{
+	return _readCount;
 }
 }
 #endif

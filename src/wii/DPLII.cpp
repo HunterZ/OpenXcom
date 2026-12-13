@@ -1,17 +1,17 @@
 // Dolby ProLogic II compatible surround encoding for the Wii port.
 //
 // When the Wii's sound output is set to "Surround" (CONF_SOUND_SURROUND), this
-//  module registers a Mix_RegisterEffect callback with SDL-mixer that 
-//  matrix-encodes the 2-channel stereo output into a signal that DPLII-capable 
+//  module registers a Mix_RegisterEffect callback with SDL-mixer that
+//  matrix-encodes the 2-channel stereo output into a signal that DPLII-capable
 //  receivers can decode into 5.1 surround.
 //
 // When the Wii's sound output is set to "Stereo" or "Mono", the original
 //  Mix_SetPosition() panning logic is used unchanged.
 //
 // NOTE: Certified DPLII encoders apply a 90° Hilbert phase shift to the
-//  surround channels before matrix summation. This is omitted here for CPU 
-//  constraints on bare-metal Wii and because our source is a single panned mono 
-//  signal (not separate L/C/R/Ls/Rs channels). The gain-only matrix still 
+//  surround channels before matrix summation. This is omitted here for CPU
+//  constraints on bare-metal Wii and because our source is a single panned mono
+//  signal (not separate L/C/R/Ls/Rs channels). The gain-only matrix still
 //  sprovides effective directional cues for DPLII decoders.
 
 #ifdef __wii__
@@ -36,11 +36,11 @@ constexpr float DPLII_MIN_VOLUME{0.25f};
 struct DPLIIPosition
 {
 	// source angle in radians
-	volatile float angleRad    {0.0};     
+	volatile float angleRad    {0.0};
 	// 0.0 (close) to 1.0 (far)
-	volatile float distanceVol {0.0};  
+	volatile float distanceVol {0.0};
 	// 1 if effect is registered on this channel
-	volatile bool  inUse       {false};        
+	volatile bool  inUse       {false};
 };
 
 // State for all channels.
@@ -54,11 +54,15 @@ bool dpliiActive{false};
 // center mix
 constexpr float kCenter {0.7079f};
 // primary surround (same-side speaker)
-constexpr float kPrimary{0.8710f}; 
+constexpr float kPrimary{0.8710f};
 // cross surround (opposite-side speaker)
-constexpr float kCross  {0.4898f}; 
+constexpr float kCross  {0.4898f};
 // global scaling factor
-constexpr float kScale  {0.3258f}; 
+//
+// 0.3258f would prevent any possibility of clipping, but we're generally just
+//  processing a single monophonic sound with limiting applied, so it's better
+//  to err on the side of volume preservation
+constexpr float kScale  {1.0000f};
 
 /// Return value clamped between extremes (inclusive).
 template <typename T>
@@ -86,15 +90,15 @@ void DPLII_Effect(int chan, void *stream, int len, void *udata)
 
 	// Precompute pan weights once per callback invocation.
 	//
-	// Speaker positions in our angle convention (0°=front/north, 90°=right, 
+	// Speaker positions in our angle convention (0°=front/north, 90°=right,
 	//  180°=rear/south, 270°=left):
 	// - Front Left  at 315°
 	// - Front Right at 45°
 	// - Rear  Left  at 225°
 	// - Rear  Right at 135°
 	//
-	// Pan weight for speaker at angle φ: cos(θ - φ), clamped to [0, 1]. This 
-	//  gives maximum weight when the source aligns with the speaker, and zero (or 
+	// Pan weight for speaker at angle φ: cos(θ - φ), clamped to [0, 1]. This
+	//  gives maximum weight when the source aligns with the speaker, and zero (or
 	//  negative) when the source is behind the speaker's axis.
 	const auto angle(pos->angleRad);
 	const auto wFR(GetWeight(angle -    M_PI/4));  // cos(θ -  45°)
@@ -111,7 +115,7 @@ void DPLII_Effect(int chan, void *stream, int len, void *udata)
 	// Adjust every stereo sample in the buffer.
 	for (int i{0}; i < samples; i += 2)
 	{
-		// Use only the left input; this should be a mono sample (both channels 
+		// Use only the left input; this should be a mono sample (both channels
 		//  equal) anyway.
 		auto* sampleL(&buffer[i]);
 		auto* sampleR(sampleL + 1);
@@ -119,14 +123,14 @@ void DPLII_Effect(int chan, void *stream, int len, void *udata)
 
 		// Apply matrix calculations.
 		auto leftOut(
-			(src * wFL) 
-			+ (src * kCenter  * wFC) 
-			- (src * kPrimary * wRL) 
+			(src * wFL)
+			+ (src * kCenter  * wFC)
+			- (src * kPrimary * wRL)
 			- (src * kCross   * wRR));
 		auto rightOut(
-			(src * wFR) 
-			+ (src * kCenter  * wFC) 
-			+ (src * kCross   * wRL) 
+			(src * wFR)
+			+ (src * kCenter  * wFC)
+			+ (src * kCross   * wRL)
 			+ (src * kPrimary * wRR));
 
 		// Apply distance attenuation and global scaling correction, then clamp to

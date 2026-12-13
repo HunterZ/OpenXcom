@@ -24,6 +24,17 @@
 #include <climits>
 #ifdef __wii__
 #include "Logger.h"
+
+namespace
+{
+// bake a static version of the WAV header on Wii instead of stack-allocating it
+//  every time
+constexpr char WAV_HEADER[] = {
+	'R', 'I', 'F', 'F', 0x00, 0x00, 0x00, 0x00, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ',
+	0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x11, 0x2b, 0x00, 0x00, 0x11, 0x2b, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00,
+	'd', 'a', 't', 'a', 0x00, 0x00, 0x00, 0x00
+};
+}
 #endif
 
 namespace OpenXcom
@@ -108,23 +119,35 @@ void SoundSet::loadCat(const std::string &filename, bool wav)
 			if (size) size--; // omit trailing null byte
 			if (size != 0)
 			{
+#ifndef __wii__
 				char header[] = {'R', 'I', 'F', 'F', 0x00, 0x00, 0x00, 0x00, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ',
 								 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x11, 0x2b, 0x00, 0x00, 0x11, 0x2b, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00,
 								 'd', 'a', 't', 'a', 0x00, 0x00, 0x00, 0x00};
+#endif
 
 				// scale to 8 bits
 				for (unsigned int n = 0; n < size; ++n) sound[5 + n] *= 4;
 
 				// copy and do the conversion...
 				newsound = new unsigned char[headerSize + size*2];
+#ifdef __wii__
+				memcpy(newsound, WAV_HEADER, headerSize);
+#else
 				memcpy(newsound, header, headerSize);
+#endif
 				memcpy(newsound + headerSize, sound + 5, size);
 				int newsize = convertSampleRate(sound + 5, size, newsound + headerSize);
 				size = newsize + headerSize;
 
 				// Rewrite the number of samples in the WAV file
+#ifdef __wii__
+				// Wii needs to byte-swap the sizes
+				const auto headersize(SDL_SwapLE32(newsize + 36));
+				const auto soundsize(SDL_SwapLE32(newsize));
+#else
 				int headersize = newsize + 36;
 				int soundsize = newsize;
+#endif
 				memcpy(newsound + 4, &headersize, sizeof(headersize));
 				memcpy(newsound + 40, &soundsize, sizeof(soundsize));
 			}
@@ -141,6 +164,10 @@ void SoundSet::loadCat(const std::string &filename, bool wav)
 			memcpy(sound2, sound, size);
 			int newsize = convertSampleRate(sound + headerSize, size - headerSize, sound2 + headerSize);
 			size = newsize + headerSize;
+#ifdef __wii__
+			// Wii needs to byte-swap newsize
+			newsize = SDL_SwapLE32(newsize);
+#endif
 
 			// Rewrite the number of samples in the WAV file
 			memcpy(sound2 + 0x28, &newsize, sizeof(newsize));
@@ -269,21 +296,35 @@ void SoundSet::loadCatbyIndex(const std::string &filename, int index)
 
 	if (size != 0)
 	{
+#ifndef __wii__
 		char header[] = {'R', 'I', 'F', 'F', 0x00, 0x00, 0x00, 0x00, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ',
 							0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x11, 0x2b, 0x00, 0x00, 0x11, 0x2b, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00,
 							'd', 'a', 't', 'a', 0x00, 0x00, 0x00, 0x00};
-
+#endif
 
 		if (size > 5) size -= 5; // skip 5 garbage name bytes at beginning
 		if (size) size--; // omit trailing null byte
 
+	#ifdef __wii__
+		// copy the static header into the buffer first
+		newsound = new unsigned char[44 + size];
+		memcpy(newsound, WAV_HEADER, 44);
+		// Wii needs to byte-swap the sizes
+		const auto headersize(SDL_SwapLE32(size + 36));
+		const auto soundsize(SDL_SwapLE32(size));
+		// now copy the sizes into the destination buffer
+		memcpy(newsound +  4, &headersize, sizeof(headersize));
+		memcpy(newsound + 40, &soundsize,  sizeof(soundsize));
+	#else
 		int headersize = size + 36;
 		int soundsize = size;
+
 		memcpy(header + 4, &headersize, sizeof(headersize));
 		memcpy(header + 40, &soundsize, sizeof(soundsize));
 
 		newsound = new unsigned char[44 + size];
 		memcpy(newsound, header, 44);
+	#endif
 
 		// TFTD sounds are signed, so we need to convert them.
 		for (unsigned int n = 5; n < size + 5; ++n)

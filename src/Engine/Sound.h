@@ -40,8 +40,13 @@ public:
 	void load(const std::string &filename);
 	/// Loads sound from a chunk of memory.
 	void load(const void *data, unsigned int size);
+#ifdef __wii__
+	void play(int channel, int angle, int distance = 0) const;
+	void play(int channel = -1) const;
+#else
 	/// Plays the sound.
 	void play(int channel = -1, int angle = 0, int distance = 0) const;
+#endif
 	/// Stops all sounds.
 	static void stop();
 	/// Plays the sound repeatedly.

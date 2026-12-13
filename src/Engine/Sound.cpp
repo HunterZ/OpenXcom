@@ -129,6 +129,19 @@ void Sound::play(int channel, int angle, int distance) const
 	}
 }
 
+#ifdef __wii__
+// special overload to avoid positional overhead when not called for
+void Sound::play(int channel) const
+ {
+	if (Options::mute || !_sound) return;
+
+	if (-1 == Mix_PlayChannel(channel, _sound, 0))
+	{
+		Log(LOG_WARNING) << Mix_GetError();
+	}
+}
+#endif
+
 /**
  * Stops all sounds playing.
  */

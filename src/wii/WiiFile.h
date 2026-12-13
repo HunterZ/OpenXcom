@@ -19,6 +19,7 @@ namespace OpenXcom
 class WiiFile
 {
 public:
+
 	/// Default constructor (file not opened).
 	explicit WiiFile();
 
@@ -110,10 +111,15 @@ public:
 	///  last read was a partial read (corrupted file).
 	bool eof() const;
 
+	/// Returns most recent number of bytes actually read from the file
+	std::streamsize gcount() const;
+
 private:
+
 	FILE *_fp = nullptr;
 	bool _failed = false;
 	bool _lastReadPartial = false;
+	std::streamsize _readCount = 0;
 };
 }
 

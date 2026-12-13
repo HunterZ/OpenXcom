@@ -21,6 +21,7 @@
 #include <SDL.h>
 #ifdef __wii__
 #include "Logger.h"
+#include <algorithm>
 #endif
 
 namespace OpenXcom
@@ -105,14 +106,15 @@ char *CatFile::load(unsigned int i, bool name)
 	// Read object
 	char *object = new char[_size[i]];
 	read(object, _size[i]);
-	#ifdef __wii__
+#ifdef __wii__
 	if (!(*this))
 	{
-		Log(LOG_WARNING) << "CatFile(" << _path << ")::load(i=" << i << ") read FAILED (partial=" << eof() << "), expected " << _size[i] << " bytes";
-		delete[] object;
-		return nullptr;
+		const auto got(gcount());
+		Log(LOG_WARNING) << "CatFile(" << _path << ")::load(i=" << i << ", name=" << name << "): Read FAILED (partial=" << (eof() ? "true" : "false") << ", read=" << got << "), expected " << _size[i] << " bytes";
+		// zero-fill the remainder of the buffer
+		std::fill_n(&_size[got], _size[i] - got, 0);
 	}
-	#endif
+#endif
 
 	return object;
 }
