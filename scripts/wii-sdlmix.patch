@@ -158,3 +158,20 @@ index 18a094b..269a197 100644
  			  }
  	}
  
+diff --git a/timidity/timidity.c b/timidity/timidity.c
+--- a/timidity/timidity.c
++++ b/timidity/timidity.c
+@@ -177,6 +177,13 @@
+   bank->tone[i].note=bank->tone[i].amp=bank->tone[i].pan=
+     bank->tone[i].strip_loop=bank->tone[i].strip_envelope=
+       bank->tone[i].strip_tail=-1;
++  /* Re-mark the layer for lazy loading. After a previous
++     Timidity_Close + free_instruments cycle, the layer pointer
++     was freed and set to NULL. Without this mark, fill_bank()
++     in Timidity_Start() would skip the slot and no instrument
++     would be loaded, resulting in silent MIDI playback on
++     subsequent init cycles (e.g., after the intro on Wii). */
++  bank->tone[i].layer = MAGIC_LOAD_INSTRUMENT;
+ 
+   for (j=2; j<words; j++)
+     {
